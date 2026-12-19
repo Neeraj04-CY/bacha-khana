@@ -1,0 +1,8 @@
+[
+  {"id": "S1", "name": "Aadhar Night Shelter", "area": "Nashik Road", "lat": 19.9500, "lng": 73.8380, "people_tonight": 60, "accepts_cooked": true, "email": "shelter1@example.com"},
+  {"id": "S2", "name": "Sahara Seva Kendra", "area": "Panchavati", "lat": 20.0100, "lng": 73.7920, "people_tonight": 90, "accepts_cooked": true, "email": "shelter2@example.com"},
+  {"id": "S3", "name": "Annapurna Community Kitchen", "area": "Satpur", "lat": 19.9960, "lng": 73.7300, "people_tonight": 140, "accepts_cooked": true, "email": "shelter3@example.com"},
+  {"id": "S4", "name": "Old Age Home Sanjeevani", "area": "Indira Nagar", "lat": 19.9730, "lng": 73.7780, "people_tonight": 35, "accepts_cooked": true, "email": "shelter4@example.com"},
+  {"id": "S5", "name": "Railway Station Rain Basera", "area": "Nashik Road", "lat": 19.9480, "lng": 73.8420, "people_tonight": 110, "accepts_cooked": true, "email": "shelter5@example.com"},
+  {"id": "S6", "name": "Ration Kit Store (dry food only)", "area": "CBS", "lat": 19.9990, "lng": 73.7800, "people_tonight": 200, "accepts_cooked": false, "email": "shelter6@example.com"}
+]

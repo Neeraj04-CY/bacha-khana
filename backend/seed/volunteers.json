@@ -1,0 +1,7 @@
+[
+  {"id": "V1", "name": "Rohit", "lat": 20.0050, "lng": 73.7700, "vehicle": "bike", "max_plates": 60, "available": true, "email": "volunteer1@example.com"},
+  {"id": "V2", "name": "Sneha", "lat": 20.0120, "lng": 73.7580, "vehicle": "car", "max_plates": 200, "available": true, "email": "volunteer2@example.com"},
+  {"id": "V3", "name": "Amit", "lat": 19.9520, "lng": 73.8360, "vehicle": "tempo", "max_plates": 400, "available": true, "email": "volunteer3@example.com"},
+  {"id": "V4", "name": "Pooja", "lat": 19.9740, "lng": 73.7650, "vehicle": "car", "max_plates": 150, "available": false, "email": "volunteer4@example.com"},
+  {"id": "V5", "name": "Kunal", "lat": 19.9970, "lng": 73.7350, "vehicle": "bike", "max_plates": 50, "available": true, "email": "volunteer5@example.com"}
+]

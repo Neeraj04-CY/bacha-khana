@@ -1,0 +1,51 @@
+{
+  "BK-4493C3": {
+    "id": "BK-4493C3",
+    "status": "PENDING",
+    "created_at": "2026-12-19T18:51:00+05:30",
+    "caterer_name": "Shree Caterers",
+    "pickup": {
+      "area": "Gangapur Road",
+      "lat": 20.013,
+      "lng": 73.76
+    },
+    "items": [
+      "120 plates dal makhani and paneer",
+      "300 roti"
+    ],
+    "plates": 120,
+    "safe_until": "23:30",
+    "minutes_left_at_creation": 50,
+    "shelter": {
+      "id": "S3",
+      "name": "Annapurna Community Kitchen",
+      "area": "Satpur",
+      "lat": 19.996,
+      "lng": 73.73,
+      "people_tonight": 140
+    },
+    "volunteer": {
+      "id": "V2",
+      "name": "Sneha",
+      "vehicle": "car",
+      "lat": 20.012,
+      "lng": 73.758,
+      "email": "volunteer2@example.com"
+    },
+    "reasoning": "Annapurna Community Kitchen (S3) can use all 120 plates and is within the travel time window, while Sneha (V2) is nearby with a car to carry the food.",
+    "fssai_record": {
+      "donor_name": "Shree Caterers",
+      "donor_address": "Gangapur Road, Nashik",
+      "distribution_organisation": "Annapurna Community Kitchen",
+      "donation_date": "19-12-2026",
+      "food_items": [
+        "120 plates dal makhani and paneer",
+        "300 roti"
+      ],
+      "quantity_plates": 120,
+      "batch_number": "BK20261219-4493C3",
+      "safe_until": "23:30",
+      "transported_by": "Sneha (car)"
+    }
+  }
+}
