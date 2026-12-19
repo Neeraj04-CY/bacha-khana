@@ -4,6 +4,7 @@ import os
 from strands import Agent
 from strands.models.gemini import GeminiModel
 
+import progress
 import store
 from tools import ALL_TOOLS
 
@@ -27,12 +28,25 @@ Rules:
 """
 
 
-def build_agent():
-    model = GeminiModel(
+def build_model():
+    """Gemini by default. Set BK_PROVIDER=bedrock to run the same agent on Amazon Bedrock."""
+    if os.environ.get("BK_PROVIDER") == "bedrock":
+        from strands.models import BedrockModel  # needs an active AWS account with Bedrock access
+
+        return BedrockModel(
+            model_id=os.environ.get("BK_BEDROCK_MODEL", "us.anthropic.claude-haiku-4-5-20251001-v1:0"),
+            region_name=os.environ.get("AWS_REGION", "us-east-1"),
+            temperature=0.1,
+        )
+    return GeminiModel(
         client_args={"api_key": os.environ["GEMINI_API_KEY"]},
         model_id=MODEL_ID,
         params={"temperature": 0.1},
     )
+
+
+def build_agent():
+    model = build_model()
     return Agent(model=model, system_prompt=SYSTEM_PROMPT, tools=ALL_TOOLS, callback_handler=None)
 
 
@@ -51,11 +65,22 @@ def extract_trace(messages):
     return trace
 
 
-def run_dispatch(message, caterer_name="Caterer"):
-    before = {r["id"] for r in store.list_donations()}
-    agent = build_agent()
-    result = agent(f"Caterer name: {caterer_name}\nMessage: {message}")
-    new = [r for r in store.list_donations() if r["id"] not in before]
+def run_dispatch(message, caterer_name="Caterer", run_id=None):
+    if run_id:
+        progress.start(run_id)
+    progress.log("🧠", "Reading the caterer's message...")
+    try:
+        before = {r["id"] for r in store.list_donations()}
+        agent = build_agent()
+        result = agent(f"Caterer name: {caterer_name}\nMessage: {message}")
+        new = [r for r in store.list_donations() if r["id"] not in before]
+        if new:
+            progress.log("✅", "Proposal ready - waiting for a human to approve")
+        else:
+            progress.log("💬", "No pickup created - see the agent's reply")
+    finally:
+        if run_id:
+            progress.finish(run_id)
     return {
         "summary": str(result).strip(),
         "trace": extract_trace(agent.messages),

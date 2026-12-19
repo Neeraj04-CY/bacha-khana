@@ -109,3 +109,9 @@ def set_status(donation_id, status):
         record[f"{status.lower()}_at"] = now_iso()
         _write(donations)
         return record
+
+
+def reset_donations():
+    """Clear all donations (used before recording the demo)."""
+    with _lock:
+        _write({})

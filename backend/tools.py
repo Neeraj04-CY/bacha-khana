@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 from strands import tool
 
+import progress
 import store
 
 # Food is treated as safe to redistribute for at most this many minutes from "now".
@@ -80,7 +81,9 @@ def locate_pickup(area: str) -> dict:
     text = area.lower()
     for name, (lat, lng) in AREAS.items():
         if name in text:
+            progress.log("📍", f"Pickup located: {name.title()}")
             return {"found": True, "area": name.title(), "lat": lat, "lng": lng}
+    progress.log("❓", f"'{area}' not on the map - choosing the closest known area")
     return {
         "found": False,
         "message": "Area not recognised. Pick the closest known area and say so.",
@@ -110,6 +113,10 @@ def safe_window(available_until_24h: str) -> dict:
     deadline = min(until, safety_limit)
     minutes_left = int((deadline - now).total_seconds() // 60)
     status = "EXPIRED" if minutes_left <= 0 else ("URGENT" if minutes_left < 60 else "OK")
+    if status == "EXPIRED":
+        progress.log("⛔", f"Food was only safe until {deadline:%H:%M} - it must NOT be redistributed")
+    else:
+        progress.log("⏱️", f"Safe until {deadline:%H:%M} - {minutes_left} min left ({status})")
     return {
         "now": now.strftime("%H:%M"),
         "deadline": deadline.strftime("%H:%M"),
@@ -152,6 +159,9 @@ def rank_shelters(pickup_lat: float, pickup_lng: float, plates: int, minutes_lef
             "plates_it_can_use": min(plates, s["people_tonight"]),
         })
     reachable.sort(key=lambda r: (-r["plates_it_can_use"], r["km"]))
+    progress.log("🏠", f"Checked {len(store.SHELTERS)} shelters: {len(reachable)} reachable in time, {len(skipped)} ruled out")
+    for s in skipped[:2]:
+        progress.log("✖️", f"Ruled out {s['name']}: {s['reason']}")
     return {"top_options": reachable[:3], "skipped": skipped}
 
 
@@ -181,8 +191,11 @@ def pick_volunteer(pickup_lat: float, pickup_lng: float, plates: int) -> dict:
             "can_carry_all": v["max_plates"] >= plates,
         })
     if not options:
+        progress.log("⚠️", "No volunteer is free right now")
         return {"error": "No volunteer is free right now."}
     options.sort(key=lambda o: (not o["can_carry_all"], o["km_to_pickup"]))
+    b = options[0]
+    progress.log("🛵", f"Nearest free volunteer: {b['name']} ({b['vehicle']}, {b['km_to_pickup']} km away, carries {b['max_plates']} plates)")
     return {"best": options[0], "alternatives": options[1:3]}
 
 
@@ -220,6 +233,7 @@ def create_dispatch(
     shelter = store.shelter_by_id(shelter_id)
     volunteer = store.volunteer_by_id(volunteer_id)
     if shelter is None or volunteer is None:
+        progress.log("🛑", "Blocked an unknown shelter/volunteer ID - asking the agent to use real ones")
         return {"error": "Unknown shelter_id or volunteer_id. Use only IDs returned by the tools."}
 
     now = now_ist()
@@ -252,6 +266,7 @@ def create_dispatch(
         },
     }
     store.save_donation(record)
+    progress.log("📄", f"FSSAI donation record {record['fssai_record']['batch_number']} filled in")
     return {"created": True, "donation_id": donation_id, "status": "PENDING"}
 
 

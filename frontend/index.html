@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bacha Khana - the 11 PM dispatcher for wedding food</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #fbf7f0; --card: #ffffff; --ink: #1f1a14; --muted: #6f655a; --line: #ece4d8;
+    --marigold: #e8890c; --marigold-soft: #fdf0dc; --green: #1f8a4c; --green-soft: #e3f4ea;
+    --red: #c63b2b; --red-soft: #fbe6e3; --blue: #2563c9; --blue-soft: #e4ecfa;
+    --radius: 14px; --shadow: 0 1px 2px rgba(60,40,10,.06), 0 4px 16px rgba(60,40,10,.06);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; background: #1f1a14; color: #fff; }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: .2px; }
+  .logo span { color: var(--marigold); }
+  .tag { color: #cbbfae; font-size: 14px; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .clock { background: #2d261d; color: #f3e6d2; }
+  .meals { background: var(--marigold); color: #1f1a14; }
+  .meals b { font-size: 16px; }
+  main { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.25fr); gap: 20px; padding: 22px 28px; max-width: 1400px; margin: 0 auto; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 16px; }
+  .card .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+  .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  input, textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf9; color: var(--ink); }
+  textarea { min-height: 92px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--marigold); border-color: transparent; }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { border: 1px dashed #d8c9b3; background: #fffaf2; color: #5a4c3b; padding: 6px 10px; border-radius: 999px; font-size: 12.5px; cursor: pointer; }
+  .chip:hover { border-color: var(--marigold); color: var(--ink); }
+  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .primary { background: var(--marigold); color: #1f1a14; width: 100%; font-size: 15px; }
+  .primary:hover:not(:disabled) { background: #d27a06; }
+  .ok { background: var(--green); color: #fff; }
+  .ghost { background: #f4eee5; color: var(--ink); }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .step { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 10px; background: #faf6ef; font-size: 14px; animation: pop .25s ease-out; }
+  .step .ic { width: 22px; text-align: center; flex: none; }
+  .step.final { background: var(--green-soft); font-weight: 600; }
+  .step.bad { background: var(--red-soft); }
+  .thinking { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; padding: 9px 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--marigold); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
+  @keyframes pop { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
+  .reply { white-space: pre-wrap; background: #fffaf2; border-left: 3px solid var(--marigold); padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-top: 12px; }
+  .empty { color: var(--muted); font-size: 14px; padding: 18px 4px; }
+  .match-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .status { font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; letter-spacing: .4px; }
+  .s-PENDING { background: var(--marigold-soft); color: #8a4f02; }
+  .s-APPROVED { background: var(--blue-soft); color: var(--blue); }
+  .s-DELIVERED { background: var(--green-soft); color: var(--green); }
+  .s-REJECTED { background: var(--red-soft); color: var(--red); }
+  .countdown { text-align: right; }
+  .countdown .big { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+  .countdown .small { font-size: 12px; color: var(--muted); }
+  .c-ok { color: var(--green); } .c-warn { color: var(--marigold); } .c-bad { color: var(--red); }
+  .route { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 8px; margin: 14px 0; }
+  .node { background: #faf6ef; border-radius: 10px; padding: 10px; min-width: 0; }
+  .node .k { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .node .v { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+  .node .m { font-size: 12.5px; color: var(--muted); }
+  .arrow { color: var(--marigold); font-weight: 900; }
+  .why { font-size: 13.5px; color: #4a4036; background: #fffaf2; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions a { text-decoration: none; }
+  .wa { background: #25d366; color: #08331b; }
+  #map { height: 300px; border-radius: 12px; border: 1px solid var(--line); }
+  .legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  td { padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { color: var(--muted); width: 42%; }
+  .recent tr { cursor: pointer; } .recent tr:hover td { background: #fbf6ee; }
+  .recent td:first-child { width: auto; color: var(--ink); font-weight: 600; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #1f1a14; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: var(--shadow); display: none; z-index: 1000; max-width: 90vw; }
+  .toast.err { background: var(--red); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 0 26px; }
+  footer button { background: none; color: var(--muted); text-decoration: underline; padding: 0; font-weight: 500; font-size: 12px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Bacha <span>Khana</span></div>
+  <div class="tag">The 11 PM dispatcher for leftover wedding food · Nashik pilot</div>
+  <div class="spacer"></div>
+  <div class="pill clock" id="clock">🕒 --:--</div>
+  <div class="pill meals">🍛 <b id="meals">0</b> meals saved</div>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card">
+      <h2>1 · Caterer's message</h2>
+      <p class="sub">Paste it exactly as sent - Hinglish, Marathi, typos and all.</p>
+      <div class="chips" id="chips"></div>
+      <div class="field">
+        <label for="caterer">Caterer</label>
+        <input id="caterer" value="Shree Caterers">
+      </div>
+      <div class="field">
+        <label for="msg">Message</label>
+        <textarea id="msg" placeholder="e.g. 120 plate dal makhani bacha hai, Gangapur Road lawns, 11:30 tak"></textarea>
+      </div>
+      <button class="primary" id="send">Send to dispatcher agent →</button>
+    </section>
+
+    <section class="card">
+      <h2>2 · Agent at work</h2>
+      <p class="sub">Each step the Strands agent takes, as it happens.</p>
+      <ul class="steps" id="steps"><li class="empty">Waiting for a message.</li></ul>
+      <div id="reply"></div>
+    </section>
+
+    <section class="card">
+      <h2>Tonight's pickups</h2>
+      <p class="sub">Click one to open it.</p>
+      <table class="recent"><tbody id="recent"><tr><td class="empty">No pickups yet.</td></tr></tbody></table>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" id="matchCard">
+      <h2>3 · Proposed pickup</h2>
+      <p class="sub">Nothing moves until a human approves.</p>
+      <div id="match"><div class="empty">The agent's proposal will appear here.</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Route</h2>
+      <div id="map"></div>
+      <div class="legend"><span><i style="background:#2563c9"></i>Volunteer</span><span><i style="background:#e8890c"></i>Pickup</span><span><i style="background:#1f8a4c"></i>Shelter</span></div>
+    </section>
+
+    <section class="card">
+      <h2>FSSAI surplus-food record</h2>
+      <p class="sub">Filled in automatically from the message - fields modelled on the record kept under FSSAI's Recovery and Distribution of Surplus Food Regulations, 2019.</p>
+      <div id="fssai"><div class="empty">Appears with the proposal.</div></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  Built with Strands Agents (AWS open-source agent SDK) · Sample shelter and volunteer data for the Nashik pilot ·
+  <button id="resetBtn">Reset demo data</button>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = location.protocol.startsWith("http") ? location.origin : "http://localhost:8000";
+
+const PRESETS = [
+  { label: "Hinglish · Gangapur Road", caterer: "Shree Caterers", text: "120 plate dal makhani, paneer aur 300 roti bache hai, Gangapur Road lawns, 11:30 tak le jao" },
+  { label: "Marathi · Indira Nagar", caterer: "Annapurna Caterers", text: "आमच्याकडे 60 plate पुलाव आणि जिलेबी उरली आहे, Indira Nagar hall, 12 पर्यंत घेऊन जा" },
+  { label: "Missing details", caterer: "Royal Caterers", text: "bhai bahut khana bacha hai college road pe, jaldi aao" },
+  { label: "Too late (unsafe)", caterer: "Kalpana Caterers", text: "100 plate pulao bacha hai, panchavati, 9 baje tak tha" },
+];
+
+const $ = (id) => document.getElementById(id);
+let countdownTimer = null;
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "onclick") n.addEventListener("click", v);
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return n;
+}
+function toast(text, isErr = false) {
+  const t = $("toast");
+  t.textContent = text; t.className = "toast" + (isErr ? " err" : ""); t.style.display = "block";
+  clearTimeout(toast._h); toast._h = setTimeout(() => (t.style.display = "none"), 4200);
+}
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, { headers: { "Content-Type": "application/json" }, ...opts });
+  let body = null;
+  try { body = await res.json(); } catch (_) {}
+  if (!res.ok) throw new Error((body && body.detail) || `Request failed (${res.status})`);
+  return body;
+}
+function newRunId() {
+  return (crypto.randomUUID && crypto.randomUUID()) || "run-" + Math.random().toString(36).slice(2);
+}
+
+// ---------- header ----------
+async function refreshHeader() {
+  try { $("meals").textContent = (await api("/stats")).meals_saved; } catch (_) {}
+  try { $("clock").textContent = "🕒 " + (await api("/clock")).now; } catch (_) {}
+}
+
+// ---------- presets ----------
+for (const p of PRESETS) {
+  $("chips").append(el("button", { class: "chip", onclick: () => { $("msg").value = p.text; $("caterer").value = p.caterer; } }, p.label));
+}
+
+// ---------- live steps ----------
+function renderSteps(steps, done) {
+  const ul = $("steps");
+  ul.replaceChildren();
+  steps.forEach((s, i) => {
+    const last = done && i === steps.length - 1;
+    const bad = s.icon === "⛔" || s.icon === "⚠️" || s.icon === "🛑";
+    ul.append(el("li", { class: "step" + (last && s.icon === "✅" ? " final" : "") + (bad ? " bad" : "") },
+      el("span", { class: "ic" }, s.icon), el("span", {}, s.text)));
+  });
+  if (!done) ul.append(el("li", { class: "thinking" }, el("span", { class: "dot" }), "Agent is thinking..."));
+}
+
+function clearProposal(note) {
+  clearInterval(countdownTimer);
+  $("match").replaceChildren(el("div", { class: "empty" }, note || "The agent's proposal will appear here."));
+  $("fssai").replaceChildren(el("div", { class: "empty" }, "Appears with the proposal."));
+  if (layer) layer.clearLayers();
+}
+
+// ---------- dispatch ----------
+$("send").addEventListener("click", async () => {
+  const message = $("msg").value.trim();
+  if (!message) { toast("Paste the caterer's message first.", true); return; }
+  const runId = newRunId();
+  $("send").disabled = true; $("send").textContent = "Agent working...";
+  $("reply").replaceChildren();
+  clearProposal("Waiting for the agent...");
+  renderSteps([], false);
+  const poll = setInterval(async () => {
+    try { const p = await api(`/progress/${runId}`); renderSteps(p.steps, false); } catch (_) {}
+  }, 700);
+  try {
+    const out = await api("/dispatch", { method: "POST", body: JSON.stringify({ message, caterer_name: $("caterer").value || "Caterer", run_id: runId }) });
+    clearInterval(poll);
+    const p = await api(`/progress/${runId}`);
+    renderSteps(p.steps, true);
+    $("reply").replaceChildren(el("div", { class: "reply" }, out.summary || "(no reply)"));
+    if (out.donation) showDonation(out.donation);
+    else clearProposal("No pickup proposed for this message - see the agent's reply.");
+    await loadRecent();
+  } catch (e) {
+    clearInterval(poll);
+    renderSteps([{ icon: "⚠️", text: e.message }], true);
+    toast(e.message, true);
+  } finally {
+    $("send").disabled = false; $("send").textContent = "Send to dispatcher agent →";
+  }
+});
+
+// ---------- proposal card ----------
+function deadlineMs(d) { return Date.parse(d.created_at) + d.minutes_left_at_creation * 60000; }
+
+function showDonation(d) {
+  const box = $("match");
+  const cd = el("div", { class: "countdown" }, el("div", { class: "big", id: "cdBig" }, "--:--"), el("div", { class: "small" }, `safe until ${d.safe_until}`));
+  const items = (d.items || []).join(", ");
+  const route = el("div", { class: "route" },
+    el("div", { class: "node" }, el("div", { class: "k" }, "Volunteer"), el("div", { class: "v" }, d.volunteer.name), el("div", { class: "m" }, d.volunteer.vehicle)),
+    el("div", { class: "arrow" }, "→"),
+    el("div", { class: "node" }, el("div", { class: "k" }, "Pickup"), el("div", { class: "v" }, d.caterer_name), el("div", { class: "m" }, d.pickup.area)),
+    el("div", { class: "arrow" }, "→"),
+    el("div", { class: "node" }, el("div", { class: "k" }, "Shelter"), el("div", { class: "v" }, d.shelter.name), el("div", { class: "m" }, `${d.shelter.area} · ${d.shelter.people_tonight} people tonight`)),
+  );
+  const actions = el("div", { class: "actions" });
+  if (d.status === "PENDING") {
+    actions.append(
+      el("button", { class: "ok", onclick: () => approve(d) }, "✓ Approve & send volunteer"),
+      el("button", { class: "ghost", onclick: () => reject(d) }, "Reject"),
+    );
+  } else if (d.status === "APPROVED") {
+    const waText = `Bacha Khana pickup ${d.id}: collect ${d.plates} plates (${items}) from ${d.caterer_name}, ${d.pickup.area}. Deliver to ${d.shelter.name}, ${d.shelter.area} before ${d.safe_until}.`;
+    actions.append(
+      el("a", { href: "https://wa.me/?text=" + encodeURIComponent(waText), target: "_blank", rel: "noopener" }, el("button", { class: "wa" }, "Send to volunteer on WhatsApp")),
+      el("button", { class: "ok", onclick: () => markDelivered(d) }, "Mark delivered"),
+    );
+  }
+  box.replaceChildren(
+    el("div", { class: "match-top" },
+      el("div", {}, el("span", { class: `status s-${d.status}` }, d.status), el("div", { style: "font-size:20px;font-weight:800;margin-top:8px" }, `${d.plates} plates`), el("div", { class: "sub", style: "margin:2px 0 0" }, items)),
+      d.status === "PENDING" || d.status === "APPROVED" ? cd : el("div", { class: "small" }, d.id)),
+    route,
+    el("div", { class: "why" }, "🧠 ", d.reasoning),
+    actions,
+  );
+  startCountdown(d);
+  drawMap(d);
+  showFssai(d);
+}
+
+function startCountdown(d) {
+  clearInterval(countdownTimer);
+  const tick = () => {
+    const big = $("cdBig"); if (!big) return clearInterval(countdownTimer);
+    const left = Math.max(0, Math.floor((deadlineMs(d) - Date.now()) / 1000));
+    const m = Math.floor(left / 60), s = left % 60;
+    big.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    big.className = "big " + (m >= 60 ? "c-ok" : m >= 30 ? "c-warn" : "c-bad");
+    if (left === 0) { big.textContent = "UNSAFE"; clearInterval(countdownTimer); }
+  };
+  tick(); countdownTimer = setInterval(tick, 1000);
+}
+
+async function approve(d) {
+  try {
+    const r = await api(`/donations/${d.id}/approve`, { method: "POST", body: JSON.stringify({ approver: d.caterer_name }) });
+    toast(`Approved - ${r.volunteer.name} is locked to this pickup.`);
+    showDonation(r); loadRecent();
+  } catch (e) { toast("Blocked: " + e.message, true); }
+}
+async function reject(d) {
+  try { const r = await api(`/donations/${d.id}/reject`, { method: "POST" }); showDonation(r); loadRecent(); } catch (e) { toast(e.message, true); }
+}
+async function markDelivered(d) {
+  try {
+    const r = await api(`/donations/${d.id}/delivered`, { method: "POST" });
+    toast(`Delivered - ${r.plates} meals saved from the bin.`);
+    showDonation(r); loadRecent(); refreshHeader();
+  } catch (e) { toast(e.message, true); }
+}
+
+// ---------- map (page still works if the map library fails to load) ----------
+let map = null, layer = null;
+if (window.L) {
+  map = L.map("map", { scrollWheelZoom: false }).setView([19.99, 73.78], 12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+} else {
+  $("map").replaceChildren(el("div", { class: "empty", style: "padding:20px" }, "Map could not load (check internet). Everything else still works."));
+}
+function dot(lat, lng, color, label) {
+  return L.circleMarker([lat, lng], { radius: 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).bindTooltip(label, { permanent: true, direction: "top", offset: [0, -8] });
+}
+function drawMap(d) {
+  if (!map) return;
+  layer.clearLayers();
+  const v = [d.volunteer.lat, d.volunteer.lng], p = [d.pickup.lat, d.pickup.lng], s = [d.shelter.lat, d.shelter.lng];
+  L.polyline([v, p], { color: "#2563c9", weight: 3, dashArray: "6 6" }).addTo(layer);
+  L.polyline([p, s], { color: "#e8890c", weight: 4 }).addTo(layer);
+  dot(...v, "#2563c9", d.volunteer.name).addTo(layer);
+  dot(...p, "#e8890c", "Pickup: " + d.pickup.area).addTo(layer);
+  dot(...s, "#1f8a4c", d.shelter.name).addTo(layer);
+  map.fitBounds(L.latLngBounds([v, p, s]).pad(0.25));
+}
+
+// ---------- FSSAI record ----------
+const FSSAI_LABELS = {
+  donor_name: "Food donor", donor_address: "Donor address", distribution_organisation: "Distribution organisation",
+  donation_date: "Date of donation", food_items: "Food items", quantity_plates: "Quantity (plates)",
+  batch_number: "Batch number", safe_until: "Safe to serve until", transported_by: "Transported by",
+};
+function showFssai(d) {
+  const r = d.fssai_record || {};
+  const rows = Object.entries(FSSAI_LABELS).map(([k, label]) =>
+    el("tr", {}, el("td", {}, label), el("td", {}, Array.isArray(r[k]) ? r[k].join(", ") : (r[k] ?? "-"))));
+  const dl = el("button", { class: "ghost", style: "margin-top:12px", onclick: () => {
+    const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
+    const a = el("a", { href: URL.createObjectURL(blob), download: `${r.batch_number || d.id}.json` });
+    document.body.append(a); a.click(); a.remove();
+  } }, "⬇ Download record");
+  $("fssai").replaceChildren(el("table", {}, el("tbody", {}, rows)), dl);
+}
+
+// ---------- recent ----------
+async function loadRecent() {
+  let list = [];
+  try { list = await api("/donations"); } catch (_) { return; }
+  const tb = $("recent");
+  if (!list.length) { tb.replaceChildren(el("tr", {}, el("td", { class: "empty" }, "No pickups yet."))); return; }
+  tb.replaceChildren(...list.slice(0, 8).map((d) =>
+    el("tr", { onclick: () => showDonation(d) },
+      el("td", {}, `${d.plates} plates · ${d.caterer_name}`),
+      el("td", {}, `${d.pickup.area} → ${d.shelter.name}`),
+      el("td", {}, el("span", { class: `status s-${d.status}` }, d.status)))));
+}
+
+$("resetBtn").addEventListener("click", async () => {
+  await api("/reset", { method: "POST" });
+  clearProposal();
+  $("steps").replaceChildren(el("li", { class: "empty" }, "Waiting for a message."));
+  $("reply").replaceChildren();
+  loadRecent(); refreshHeader(); toast("Demo data cleared.");
+});
+
+refreshHeader(); loadRecent();
+setInterval(refreshHeader, 30000);
+</script>
+</body>
+</html>

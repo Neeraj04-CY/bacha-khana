@@ -1,12 +1,22 @@
-"""Bacha Khana API. Run:  uvicorn api:app --reload --port 8000
-Then open http://localhost:8000/docs to try every endpoint in the browser.
+"""Bacha Khana API + website.
+
+Run:   uvicorn api:app --port 8000
+Open:  http://localhost:8000        (the website)
+       http://localhost:8000/docs   (try every endpoint)
 """
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+import progress
 import store
 from agent import run_dispatch
+from tools import now_ist
+
+FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
 
 app = FastAPI(title="Bacha Khana API")
 app.add_middleware(
@@ -17,19 +27,39 @@ app.add_middleware(
 class DispatchIn(BaseModel):
     message: str
     caterer_name: str = "Caterer"
+    run_id: str | None = None
 
 
 class ApproveIn(BaseModel):
     approver: str = "Caterer"
 
 
+@app.get("/", include_in_schema=False)
+def website():
+    if not FRONTEND.exists():
+        raise HTTPException(404, f"Website file not found at {FRONTEND}")
+    return FileResponse(FRONTEND)
+
+
 @app.post("/dispatch")
 def dispatch(body: DispatchIn):
     """Send the caterer's message to the agent. Returns summary, agent steps and the PENDING donation."""
     try:
-        return run_dispatch(body.message, body.caterer_name)
+        return run_dispatch(body.message, body.caterer_name, body.run_id)
     except Exception as e:  # show model/API errors in the UI instead of a blank 500
         raise HTTPException(status_code=502, detail=f"Agent failed: {e}")
+
+
+@app.get("/progress/{run_id}")
+def get_progress(run_id: str):
+    """Live steps for a running dispatch (the website polls this)."""
+    return progress.get(run_id)
+
+
+@app.get("/clock")
+def clock():
+    """The time the agent uses (respects DEMO_NOW)."""
+    return {"now": now_ist().strftime("%H:%M")}
 
 
 @app.get("/donations")
@@ -68,6 +98,13 @@ def reject(donation_id: str):
     if record is None:
         raise HTTPException(404, "Donation not found")
     return record
+
+
+@app.post("/reset")
+def reset():
+    """Clear all donations - run this right before recording the demo."""
+    store.reset_donations()
+    return {"ok": True}
 
 
 @app.get("/stats")
