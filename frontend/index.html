@@ -92,6 +92,7 @@ section.block{padding:56px 0}
 .pipeline p{margin:0;font-size:13.5px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
 .code{font:500 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:2px 7px;border-radius:6px;background:var(--line-2);color:var(--navy-2)}
+.tag{font-size:12.5px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--line-2);color:var(--navy-2)}
 .split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
 .note{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .note h4{font-size:14px;margin-bottom:8px}
@@ -151,7 +152,7 @@ textarea.input{min-height:96px;resize:vertical}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--line-2);color:var(--navy-2)}
 .badge.aws{background:#FFF4E0;color:#8A5300} .badge.agent{background:var(--blue-bg);color:var(--blue)} .badge.rules{background:var(--saffron-bg);color:#8A5300} .badge.sample{background:var(--line-2);color:var(--muted)}
 .tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
-.tools .code{display:inline-flex;align-items:center;gap:5px}
+.tools .code{display:inline-flex;align-items:center;gap:5px;font:600 12.5px var(--font)}
 .tools .code::before{content:"";width:6px;height:6px;border-radius:50%;background:#C8D1DC}
 .tools .code.run{background:var(--blue-bg);color:var(--blue)} .tools .code.run::before{background:var(--blue);animation:blink .8s steps(2) infinite}
 .tools .code.done{background:var(--green-bg);color:#166B3B} .tools .code.done::before{background:var(--green)}
@@ -362,16 +363,16 @@ footer button{background:none;border:0;padding:0;color:var(--blue);font-weight:6
       </div>
       <ol class="pipeline">
         <li><span class="n">1</span><h3>Caterer messages</h3><p>Leftovers after a wedding, sent as usual on WhatsApp: Hinglish, Marathi, typos.</p></li>
-        <li><span class="n">2</span><h3>Agent plans</h3><p>A Strands agent reads it and calls five tools in order.</p>
-          <div class="chips"><span class="code">locate_pickup</span><span class="code">safe_window</span><span class="code">rank_shelters</span><span class="code">pick_volunteer</span><span class="code">create_dispatch</span></div></li>
+        <li><span class="n">2</span><h3>Agent plans</h3><p>The AI agent reads the message and works through five checks, in order.</p>
+          <div class="chips"><span class="tag">Find the pickup</span><span class="tag">Check safe time</span><span class="tag">Choose a shelter</span><span class="tag">Choose a volunteer</span><span class="tag">Save the plan</span></div></li>
         <li><span class="n">3</span><h3>Plan is ready</h3><p>Shelter, volunteer, timed route (split across two shelters if needed) and the donation record.</p></li>
         <li class="human"><span class="n">4</span><h3>You approve</h3><p>Nothing moves until a person approves. The volunteer is locked so no one is double-booked.</p></li>
         <li><span class="n">5</span><h3>Volunteer delivers</h3><p>Pickup details go out on WhatsApp. Mark it delivered and the count goes up.</p></li>
       </ol>
       <div class="split">
-        <div class="note"><h4>What the AI does</h4><ul><li>Reads messy Hinglish and Marathi messages</li><li>Decides which tool to call next</li><li>Writes the explanation for the dispatcher</li></ul></div>
+        <div class="note"><h4>What the AI does</h4><ul><li>Reads messy Hinglish and Marathi messages</li><li>Decides which check to run next</li><li>Writes the explanation for the dispatcher</li></ul></div>
         <div class="note"><h4>What plain code does</h4><ul><li>Distances, travel times and the 2-hour safe window</li><li>Shelter capacity, veg-only rules, the two-shelter split</li><li>The volunteer lock and the donation record</li></ul></div>
-        <div class="note"><h4>Built on AWS open source</h4><ul><li>Agent loop and tools: Strands Agents (by AWS)</li><li>Runs on Amazon Bedrock by setting one variable</li><li>If the model is down, a rule-based backup runs the same tools</li></ul></div>
+        <div class="note"><h4>Built on AWS open source</h4><ul><li>The agent runs on Strands Agents, the open-source agent kit by AWS</li><li>Runs on Amazon Bedrock by setting one variable</li><li>If the AI model is down, a rule-based backup runs the same checks</li></ul></div>
       </div>
     </div>
   </section>
@@ -498,6 +499,7 @@ const SAMPLES = [
 ];
 const TOOL = { "📍": "locate_pickup", "❓": null, "⏱️": "safe_window", "⛔": "safe_window", "🏠": "rank_shelters", "✖️": "rank_shelters", "🛵": "pick_volunteer", "⚠️": null, "🛑": "create_dispatch", "➗": "create_dispatch", "🚚": "create_dispatch", "📄": "create_dispatch" };
 const CHAIN = ["locate_pickup", "safe_window", "rank_shelters", "pick_volunteer", "create_dispatch"];
+const LABEL = {"locate_pickup": "Find the pickup", "safe_window": "Check safe time", "rank_shelters": "Choose a shelter", "pick_volunteer": "Choose a volunteer", "plan_route": "Plan the route", "create_dispatch": "Save the plan"};
 const NO = new Set(["⛔", "🛑", "✖️"]), WARN = new Set(["⚠️", "⏳", "❓", "💬", "🔁", "🛟"]);
 
 /* ---------------------------------------------------------------
@@ -544,14 +546,14 @@ function stepRows(steps, done) {
     let kind = "", icon = ICON.ok, ruled = false;
     if (NO.has(s.icon)) { kind = "no"; icon = ICON.no; ruled = s.icon === "✖️"; } else if (WARN.has(s.icon)) { kind = "warn"; icon = ICON.warn; }
     const dot = (!done && last && !kind) ? el("span", { class: "dot run" }) : el("span", { class: "dot " + kind, html: icon });
-    return el("li", {}, dot, el("span", { class: "t" + (ruled ? " ruled" : "") }, s.text, TOOL[s.icon] ? el("span", { class: "code" }, TOOL[s.icon]) : null),
+    return el("li", {}, dot, el("span", { class: "t" + (ruled ? " ruled" : "") }, s.text, null),
       el("span", { class: "ms" }, s.t && t0 ? fmtDt(s.t - t0) : ""));
   });
 }
 function toolChips(steps, done) {
   const seen = new Set(steps.map((s) => TOOL[s.icon]).filter(Boolean));
   const last = [...steps].reverse().map((s) => TOOL[s.icon]).find(Boolean);
-  return el("div", { class: "tools", "aria-label": "Tools called" }, CHAIN.map((t) => el("span", { class: "code " + (seen.has(t) ? (!done && t === last ? "run" : "done") : "") }, t)));
+  return el("div", { class: "tools", "aria-label": "Tools called" }, CHAIN.map((t) => el("span", { class: "code " + (seen.has(t) ? (!done && t === last ? "run" : "done") : "") }, LABEL[t])));
 }
 function engineBadges(engine) {
   if (!engine) return null;
@@ -566,10 +568,10 @@ function statusRow(tone, icon, title, sub, acts) {
 }
 function renderTrace() {
   const box = $("trace"), p = S.phase;
-  if (p === "idle") return fill(box, el("div", { class: "emptybox" }, el("b", {}, "Waiting for a message"), "Each tool the agent calls will show up here, in order, with timings."));
+  if (p === "idle") return fill(box, el("div", { class: "emptybox" }, el("b", {}, "Waiting for a message"), "Each check the agent makes will show up here, in order."));
   const done = p !== "planning";
   let head;
-  if (p === "planning") head = statusRow("", '<span class="spin"></span>', "Planning the pickup", "The Strands agent is reading the message and calling tools.");
+  if (p === "planning") head = statusRow("", '<span class="spin"></span>', "Planning the pickup", "The AI agent is reading the message and working through the checks.");
   else if (p === "failed") head = statusRow("bad", ICON.no, "The planner couldn't finish", S.error || "Nothing was sent.",
     [el("button", { class: "btn btn-primary btn-sm", type: "button", onclick: () => S.lastMessage && send(S.lastMessage) }, "Try again")]);
   else if (p === "no_pickup") head = statusRow(S.noPickup === "unsafe" ? "bad" : "warn", S.noPickup === "unsafe" ? ICON.no : ICON.warn,
@@ -833,7 +835,7 @@ async function openDrawer(e) {
       S.usage ? ["Tokens", `${S.usage.input_tokens ?? "?"} in, ${S.usage.output_tokens ?? "?"} out, ${S.usage.cycles ?? "?"} agent cycles`] : null,
       d ? ["Pickup id", d.id] : null, d ? ["Volunteer lock", d.status === "APPROVED" ? `${d.volunteer.name} is locked` : "Only while a pickup is approved"] : null])
       : el("p", { class: "muted" }, "Plan a pickup to see the run details."),
-    calls.length ? el("h4", {}, `Tool calls (${calls.length})`) : null,
+    calls.length ? el("h4", {}, `Tool calls, for developers (${calls.length})`) : null,
     calls.length ? el("ul", { class: "calls" }, calls.map((c) => el("li", {}, el("details", {}, el("summary", {}, el("span", { class: "code" }, c.tool), el("span", { class: "muted" }, "inputs")), el("pre", {}, JSON.stringify(c.input, null, 2)))))) : null,
     S.steps.length ? el("h4", {}, "Timeline") : null,
     S.steps.length ? el("ul", { class: "calls" }, S.steps.map((s) => el("li", { style: "padding:7px 10px;display:flex;justify-content:space-between;gap:10px" }, el("span", {}, s.text), el("span", { class: "muted" }, fmtDt(s.t - t0))))) : null);
