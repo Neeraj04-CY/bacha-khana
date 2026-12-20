@@ -54,21 +54,21 @@ flowchart LR
 - **Guardrails:** the agent can only use shelter and volunteer IDs returned by the tools (an invented ID is rejected and the agent has to retry), non-veg food is blocked from veg-only shelters in code, it stops on unsafe food, and a human approves every pickup.
 - **Never a dead end:** a busy model is retried with exponential backoff; a model whose quota is used up hands over to the next model in `BK_MODEL` (each Gemini model has its own free quota); if every model fails, a **rule-based backup planner** (`backend/fallback.py`) reads the message with plain rules and calls the **same five tools**, so the plan has the same checks. The UI says which one planned it. Raw provider errors are logged on the server only; the dispatcher sees a short message and a **Try again** button.
 - **Under the hood:** the console's *Run details* drawer shows the framework, the model (or backup) that ran, every tool call with its inputs, the step timings and token use. `GET /health` shows the same setup.
-- **Tested:** `backend/tests/` has 25 automated tests: the safe window, ranking, veg-only rules, route splitting, the approval lock, rejected IDs, the backup parser on messy Hinglish/Marathi messages, and the fallback when the model quota is used up (`python -m pytest -q`, no AI calls needed).
+- **Tested:** `backend/tests/` has 27 automated tests: the safe window, ranking, veg-only rules, route splitting, the approval lock, rejected IDs, the backup parser on messy Hinglish/Marathi messages, and the fallback when the model quota is used up (`python -m pytest -q`, no AI calls needed).
 
 ## Where AWS fits
 
 - **Strands Agents (AWS open-source agent SDK)** is the core of the project: the agent loop, tool calling and the step trace shown in the UI all run on Strands.
-- **Amazon Bedrock-ready:** set `BK_PROVIDER=bedrock` and the same agent runs on Amazon Bedrock (Claude Haiku) with no other code change (`backend/agent.py → build_model()`).
+- **Amazon Bedrock:** when AWS credentials are set, the agent's model is **Amazon Nova 2 Lite on Amazon Bedrock** (`us.amazon.nova-2-lite-v1:0`, us-east-1), called through Strands' `BedrockModel`. Gemini models come next in the chain, and the rule-based backup is last (`backend/agent.py → model_chain()`). `python check_bedrock.py` checks the Bedrock connection in one call.
 - The approval lock is a check-and-set on the donation record — the same pattern a **DynamoDB conditional write** would enforce in a deployed version.
 
-**Honest note:** our new AWS account was suspended during the hackathon, so this submission runs locally with Strands Agents and the Gemini API as the model provider. Running locally with AWS open-source tools is allowed by the Winter Hacks rules.
+**Honest note:** our AWS accounts were unavailable during the hackathon (one suspended, one closed), so Bedrock was not run for the demo. The app runs locally (allowed by the Winter Hacks rules): the model chain is Bedrock when AWS keys are set, then Gemini, then the rule-based backup. In the demo video the Gemini free quota was used up, so the rule-based backup planned the pickups. The UI and *Run details* always show which one planned each pickup.
 
 ## Data — what is real and what isn't
 
 | Part | Status |
 |---|---|
-| Reading the message, choosing tools, reasoning | Real, live LLM calls (rule-based backup if the model is unavailable, labelled in the UI) |
+| Reading the message, choosing tools, reasoning | Live LLM calls when a model is available; otherwise the rule-based backup (labelled in the UI, and used in the demo video) |
 | Distances, travel time, safe window, capacity, FSSAI record, approval lock | Real logic |
 | Shelters and volunteers | **Sample data** for a Nashik pilot (`backend/seed/`) |
 | Area coordinates | Approximate centre points of Nashik areas |
@@ -79,7 +79,7 @@ In production, the shelter and volunteer lists would come from partner chapters 
 
 ## Run it
 
-Requirements: Python 3.12+ and a Gemini API key (free from Google AI Studio).
+Requirements: Python 3.12+ and either AWS credentials with Amazon Bedrock access (recommended) or a Gemini API key. With neither, the rule-based backup still plans every pickup.
 
 ```powershell
 cd backend
@@ -88,7 +88,12 @@ python -m venv .venv
 pip install -r requirements.txt
 $env:GEMINI_API_KEY="your-key"  # macOS/Linux: export GEMINI_API_KEY=your-key
 $env:DEMO_NOW="22:40"           # optional: pretend it's 10:40 PM
-$env:BK_MODEL="gemini-3.5-flash,gemini-2.5-flash,gemini-2.5-flash-lite"   # optional: models to try, in order
+# Amazon Bedrock (recommended): AWS keys of an IAM user with Bedrock access, region us-east-1
+$env:AWS_ACCESS_KEY_ID="..."; $env:AWS_SECRET_ACCESS_KEY="..."; $env:AWS_REGION="us-east-1"
+python check_bedrock.py         # should print: OK: Bedrock is working
+# optional backup models / settings
+$env:BK_MODEL="gemini-3.5-flash,gemini-2.5-flash,gemini-2.5-flash-lite"
+$env:BK_BEDROCK_MODEL="us.amazon.nova-2-lite-v1:0"   # or global.amazon.nova-2-lite-v1:0
 uvicorn api:app --port 8000
 ```
 
@@ -102,7 +107,8 @@ Set `BK_FALLBACK=off` to turn the rule-based backup off.
 
 ```
 backend/
-  agent.py        Strands agent: system prompt, model chain, retries, step trace
+  agent.py        Strands agent: system prompt, model chain (Bedrock, Gemini), retries, step trace
+  check_bedrock.py  one-call check that Amazon Bedrock works
   fallback.py     rule-based backup planner (same tools) + sample pickups for the demo
   tools.py        the 5 tools (location, safe window, shelters, volunteer, dispatch + FSSAI record)
   store.py        donations store + approval lock
@@ -118,7 +124,7 @@ frontend/
 ## AI tools we used
 
 - **Claude (Anthropic)** — coding assistant for the backend, the web app and this README.
-- **Google Gemini API** — the model the agent runs on at runtime.
+- **Amazon Nova 2 Lite on Amazon Bedrock** and **Google Gemini API**: the models the agent runs on at runtime.
 
 ## What we'd build next
 

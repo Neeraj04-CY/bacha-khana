@@ -68,3 +68,19 @@ def test_seed_history_adds_delivered_samples():
     assert len(rows) == 3 and all(r["status"] == "DELIVERED" and r["sample"] for r in rows)
     assert len({r["id"] for r in rows}) == 3
     assert store.busy_volunteer_ids() == set()
+
+
+def test_model_chain_puts_bedrock_first_when_aws_keys_are_set(monkeypatch):
+    monkeypatch.delenv("BK_PROVIDER", raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "x")
+    monkeypatch.setenv("GEMINI_API_KEY", "y")
+    chain = agent.model_chain()
+    assert chain[0].startswith("bedrock:") and any(c.startswith("gemini:") for c in chain)
+
+
+def test_model_chain_is_empty_without_keys_so_backup_runs(monkeypatch):
+    for k in ("BK_PROVIDER", "AWS_ACCESS_KEY_ID", "AWS_PROFILE", "GEMINI_API_KEY"):
+        monkeypatch.delenv(k, raising=False)
+    assert agent.model_chain() == []
+    out = agent.run_dispatch("120 plate dal makhani, Gangapur Road lawns, 11:30 tak", "Shree Caterers")
+    assert out["engine"]["mode"] == "rules" and out["donation"]

@@ -5,3 +5,6 @@ __pycache__/
 backend/data/
 .env
 *.zip
+
+backend/runs.json
+backend/capture_runs.py

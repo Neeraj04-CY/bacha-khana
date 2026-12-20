@@ -8,7 +8,7 @@
 4. Run **one** sample message before recording so the model is warm. Each run uses a few model requests, so don't burn the free quota on practice runs.
 5. Record with OBS or Xbox Game Bar (Win + G).
 
-If the AI model's quota runs out mid-recording, the console still works: the rule-based backup plans it and the trace says so. For the main shot, try to show a real **Strands agent** run (the badge says `Model: gemini-...`).
+If the AI model's quota runs out mid-recording, the console still works: the rule-based backup plans it and the trace says so. For the main shot, show a real **Amazon Bedrock** run: the trace shows the badges *Strands Agents* and *Amazon Bedrock*.
 
 ---
 
@@ -45,7 +45,7 @@ Show **Send pickup on WhatsApp**, then **Mark delivered**. The meals-saved numbe
 
 ### 2:25-2:50 · Under the hood + close
 Click **Run details**: framework, model, every tool call with inputs, timings, tokens.
-> "Everything the agent did is visible. If the model is rate-limited, it retries, tries the next model, then falls back to a rule-based planner that runs the same tools, so the dispatcher never hits a dead end. It's built on Strands Agents and runs on Amazon Bedrock by changing one setting. Bacha Khana: so the food gets eaten, not thrown away."
+> "Everything the agent did is visible. If the model is rate-limited, it retries, tries the next model, then falls back to a rule-based planner that runs the same tools, so the dispatcher never hits a dead end. It's built on Strands Agents, and the model runs on Amazon Bedrock: Amazon Nova. Bacha Khana: so the food gets eaten, not thrown away."
 
 ---
 

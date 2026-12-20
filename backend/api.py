@@ -75,6 +75,7 @@ def health():
         "agent_framework": "Strands Agents",
         "model_provider": provider,
         "models": model_chain(),
+        "aws_region": os.environ.get("AWS_REGION", "us-east-1"),
         "fallback": "rule-based backup planner" if os.environ.get("BK_FALLBACK", "on").lower() != "off" else "off",
         "api_key_set": bool(os.environ.get("GEMINI_API_KEY")) or provider == "bedrock",
         "demo_clock": os.environ.get("DEMO_NOW"),
