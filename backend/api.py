@@ -9,14 +9,20 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+import logging
+
+import fallback
 import progress
 import store
 from agent import run_dispatch
 from tools import now_ist
 
 FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+
+log = logging.getLogger("bacha_khana")
+logging.basicConfig(level=logging.INFO)
 
 app = FastAPI(title="Bacha Khana API")
 app.add_middleware(
@@ -25,13 +31,13 @@ app.add_middleware(
 
 
 class DispatchIn(BaseModel):
-    message: str
-    caterer_name: str = "Caterer"
-    run_id: str | None = None
+    message: str = Field(min_length=3, max_length=1000)
+    caterer_name: str = Field(default="Caterer", max_length=80)
+    run_id: str | None = Field(default=None, max_length=64)
 
 
 class ApproveIn(BaseModel):
-    approver: str = "Caterer"
+    approver: str = Field(default="Caterer", max_length=80)
 
 
 @app.get("/", include_in_schema=False)
@@ -46,14 +52,36 @@ def dispatch(body: DispatchIn):
     """Send the caterer's message to the agent. Returns summary, agent steps and the PENDING donation."""
     try:
         return run_dispatch(body.message, body.caterer_name, body.run_id)
-    except Exception as e:  # show model/API errors in the UI instead of a blank 500
-        raise HTTPException(status_code=502, detail=f"Agent failed: {e}")
+    except Exception:  # log the raw error here; the dispatcher only sees a short, friendly message
+        log.exception("Dispatch failed")
+        raise HTTPException(status_code=502, detail="The planner couldn't finish this one. Nothing was sent. Try again.")
 
 
 @app.get("/progress/{run_id}")
 def get_progress(run_id: str):
     """Live steps for a running dispatch (the website polls this)."""
     return progress.get(run_id)
+
+
+@app.get("/health")
+def health():
+    """Quick check that the server, model settings and data are in place."""
+    import os
+    from agent import model_chain, provider as model_provider
+
+    provider = model_provider()
+    return {
+        "ok": True,
+        "agent_framework": "Strands Agents",
+        "model_provider": provider,
+        "models": model_chain(),
+        "fallback": "rule-based backup planner" if os.environ.get("BK_FALLBACK", "on").lower() != "off" else "off",
+        "api_key_set": bool(os.environ.get("GEMINI_API_KEY")) or provider == "bedrock",
+        "demo_clock": os.environ.get("DEMO_NOW"),
+        "shelters": len(store.SHELTERS),
+        "volunteers": len(store.VOLUNTEERS),
+        "donations": len(store.list_donations()),
+    }
 
 
 @app.get("/clock")
@@ -101,18 +129,25 @@ def reject(donation_id: str):
 
 
 @app.post("/reset")
-def reset():
-    """Clear all donations - run this right before recording the demo."""
+def reset(samples: bool = True):
+    """Clear all pickups and restore three delivered sample pickups from earlier tonight.
+    Use /reset?samples=false for a completely empty board."""
     store.reset_donations()
-    return {"ok": True}
+    if samples:
+        fallback.seed_history()
+    return {"ok": True, "pickups": len(store.list_donations())}
 
 
 @app.get("/stats")
 def stats():
-    delivered_records = [r for r in store.list_donations() if r["status"] == "DELIVERED"]
+    records = store.list_donations()
+    delivered_records = [r for r in records if r["status"] == "DELIVERED"]
     return {
         "meals_saved": sum(r["plates"] for r in delivered_records),
         "pickups_delivered": len(delivered_records),
+        "shelters_reached": len({d["shelter"]["id"] for r in delivered_records for d in r.get("route", {}).get("drops", [])}),
+        "pending": sum(1 for r in records if r["status"] == "PENDING"),
+        "on_the_way": sum(1 for r in records if r["status"] == "APPROVED"),
     }
 
 

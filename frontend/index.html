@@ -3,396 +3,852 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bacha Khana - the 11 PM dispatcher for wedding food</title>
+<title>Bacha Khana | Dispatch console for leftover wedding food</title>
+<meta name="description" content="Paste a caterer's message. A Strands agent plans the pickup, shelter and safe route. A person approves, a volunteer delivers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='13' fill='%23E6EBF1' stroke='%23AAB4C2' stroke-width='2'/%3E%3Ccircle cx='11' cy='14' r='4' fill='%23F7A21B'/%3E%3Ccircle cx='20' cy='13' r='3.5' fill='%23C2562B'/%3E%3Cpath d='M12 24c2-6 8-8 12-7-2 5-7 8-12 7z' fill='%231F9D55'/%3E%3C/svg%3E">
 <style>
-  :root {
-    --bg: #fbf7f0; --card: #ffffff; --ink: #1f1a14; --muted: #6f655a; --line: #ece4d8;
-    --marigold: #e8890c; --marigold-soft: #fdf0dc; --green: #1f8a4c; --green-soft: #e3f4ea;
-    --red: #c63b2b; --red-soft: #fbe6e3; --blue: #2563c9; --blue-soft: #e4ecfa;
-    --radius: 14px; --shadow: 0 1px 2px rgba(60,40,10,.06), 0 4px 16px rgba(60,40,10,.06);
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
-  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; background: #1f1a14; color: #fff; }
-  .logo { font-size: 22px; font-weight: 800; letter-spacing: .2px; }
-  .logo span { color: var(--marigold); }
-  .tag { color: #cbbfae; font-size: 14px; }
-  .spacer { flex: 1; }
-  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
-  .clock { background: #2d261d; color: #f3e6d2; }
-  .meals { background: var(--marigold); color: #1f1a14; }
-  .meals b { font-size: 16px; }
-  main { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(420px, 1.25fr); gap: 20px; padding: 22px 28px; max-width: 1400px; margin: 0 auto; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px 20px; }
-  .card h2 { margin: 0 0 4px; font-size: 16px; }
-  .card .sub { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
-  .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-  label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
-  input, textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fffdf9; color: var(--ink); }
-  textarea { min-height: 92px; resize: vertical; }
-  input:focus, textarea:focus { outline: 2px solid var(--marigold); border-color: transparent; }
-  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-  .chip { border: 1px dashed #d8c9b3; background: #fffaf2; color: #5a4c3b; padding: 6px 10px; border-radius: 999px; font-size: 12.5px; cursor: pointer; }
-  .chip:hover { border-color: var(--marigold); color: var(--ink); }
-  button { font: inherit; font-weight: 700; border: 0; border-radius: 10px; padding: 11px 16px; cursor: pointer; }
-  button:disabled { opacity: .55; cursor: not-allowed; }
-  .primary { background: var(--marigold); color: #1f1a14; width: 100%; font-size: 15px; }
-  .primary:hover:not(:disabled) { background: #d27a06; }
-  .ok { background: var(--green); color: #fff; }
-  .ghost { background: #f4eee5; color: var(--ink); }
-  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-  .step { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-radius: 10px; background: #faf6ef; font-size: 14px; animation: pop .25s ease-out; }
-  .step .ic { width: 22px; text-align: center; flex: none; }
-  .step.final { background: var(--green-soft); font-weight: 600; }
-  .step.bad { background: var(--red-soft); }
-  .thinking { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 14px; padding: 9px 12px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--marigold); animation: pulse 1s infinite; }
-  @keyframes pulse { 0%,100% { opacity: .25 } 50% { opacity: 1 } }
-  @keyframes pop { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
-  .reply { white-space: pre-wrap; background: #fffaf2; border-left: 3px solid var(--marigold); padding: 10px 12px; border-radius: 8px; font-size: 14px; margin-top: 12px; }
-  .empty { color: var(--muted); font-size: 14px; padding: 18px 4px; }
-  .match-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .status { font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 999px; letter-spacing: .4px; }
-  .s-PENDING { background: var(--marigold-soft); color: #8a4f02; }
-  .s-APPROVED { background: var(--blue-soft); color: var(--blue); }
-  .s-DELIVERED { background: var(--green-soft); color: var(--green); }
-  .s-REJECTED { background: var(--red-soft); color: var(--red); }
-  .countdown { text-align: right; }
-  .countdown .big { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
-  .countdown .small { font-size: 12px; color: var(--muted); }
-  .c-ok { color: var(--green); } .c-warn { color: var(--marigold); } .c-bad { color: var(--red); }
-  .route { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 8px; margin: 14px 0; }
-  .node { background: #faf6ef; border-radius: 10px; padding: 10px; min-width: 0; }
-  .node .k { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
-  .node .v { font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
-  .node .m { font-size: 12.5px; color: var(--muted); }
-  .arrow { color: var(--marigold); font-weight: 900; }
-  .why { font-size: 13.5px; color: #4a4036; background: #fffaf2; padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
-  .actions a { text-decoration: none; }
-  .wa { background: #25d366; color: #08331b; }
-  #map { height: 300px; border-radius: 12px; border: 1px solid var(--line); }
-  .legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  td { padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  td:first-child { color: var(--muted); width: 42%; }
-  .recent tr { cursor: pointer; } .recent tr:hover td { background: #fbf6ee; }
-  .recent td:first-child { width: auto; color: var(--ink); font-weight: 600; }
-  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: #1f1a14; color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 14px; box-shadow: var(--shadow); display: none; z-index: 1000; max-width: 90vw; }
-  .toast.err { background: var(--red); }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 10px 0 26px; }
-  footer button { background: none; color: var(--muted); text-decoration: underline; padding: 0; font-weight: 500; font-size: 12px; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+:root{
+  --navy:#0F1B2D; --navy-2:#1B2A41; --canvas:#F4F6FA; --card:#FFFFFF; --line:#E3E8EF; --line-2:#EEF1F5;
+  --text:#0F1B2D; --muted:#5B6B80; --faint:#8A97A8;
+  --saffron:#F7A21B; --saffron-d:#E08D06; --saffron-bg:#FFF4E0;
+  --green:#1F9D55; --green-bg:#E6F6EC; --red:#D64545; --red-bg:#FDECEC; --blue:#2563EB; --blue-bg:#EAF1FE;
+  --shadow:0 1px 2px rgba(15,27,45,.05),0 8px 24px -14px rgba(15,27,45,.18);
+  --r:14px;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--canvas);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+h1,h2,h3,h4{margin:0;letter-spacing:-.01em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:40;background:var(--navy);color:#fff}
+.nav .wrap{display:flex;align-items:center;gap:28px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
+.brand svg{width:30px;height:30px}
+.pilot{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.12);color:#C9D3E0}
+.nav nav{display:flex;gap:22px}
+.nav nav a{color:#C9D3E0;text-decoration:none;font-weight:500;font-size:14px}
+.nav nav a:hover{color:#fff}
+.nav .sp{flex:1}
+.meals{display:flex;align-items:center;gap:8px;font-size:14px;color:#C9D3E0}
+.meals b{color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
+.ghostbtn{background:transparent;border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:8px;padding:7px 12px;font-size:13.5px;font-weight:600;cursor:pointer}
+.ghostbtn:hover{background:rgba(255,255,255,.08)}
+
+/* hero */
+.hero{padding:56px 0 48px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff 0%,var(--canvas) 100%)}
+.hero .wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+.tagline{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:16px}
+.tagline i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.hero h1{font-size:clamp(30px,3.6vw,44px);line-height:1.12;font-weight:700;max-width:18ch}
+.hero p{font-size:17px;color:var(--muted);max-width:52ch;margin:16px 0 26px}
+.cta{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:11px 18px;font-weight:600;font-size:15px;border:1px solid transparent;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,transform .1s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--saffron);color:var(--navy)}
+.btn-primary:hover{background:var(--saffron-d)}
+.btn-primary:disabled{opacity:.6;cursor:progress}
+.btn-line{background:#fff;border-color:var(--line);color:var(--text)}
+.btn-line:hover{border-color:#C8D1DC;background:#FAFBFC}
+.btn-green{background:var(--green);color:#fff} .btn-green:hover{background:#178447}
+.btn-wa{background:#25D366;color:#073B1C} .btn-wa:hover{background:#1FBE5B}
+.btn-sm{padding:7px 12px;font-size:13.5px;border-radius:8px}
+.link{color:var(--text);font-weight:600;text-decoration:none;border-bottom:1px solid var(--line)}
+.link:hover{border-color:var(--text)}
+.tonight{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px}
+.tonight-hd{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.tonight-hd svg{width:56px;height:56px;flex:none}
+.tonight-hd b{display:block;font-size:15px}
+.tonight-hd span{font-size:13px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{border:1px solid var(--line-2);border-radius:10px;padding:12px 14px;background:#FBFCFD}
+.kpi b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--muted)}
+.tonight small{display:block;margin-top:12px;font-size:12.5px;color:var(--faint)}
+
+/* sections */
+section.block{padding:56px 0}
+.sec-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:24px}
+.sec-hd h2{font-size:26px;font-weight:700}
+.sec-hd p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+.pipeline{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.pipeline li{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.pipeline li:not(:last-child)::after{content:"";position:absolute;right:-12px;top:30px;width:12px;height:2px;background:var(--line)}
+.pipeline .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;font-size:13px;font-weight:700;margin-bottom:10px}
+.pipeline li.human .n{background:var(--saffron);color:var(--navy)}
+.pipeline h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.pipeline p{margin:0;font-size:13.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.code{font:500 12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:2px 7px;border-radius:6px;background:var(--line-2);color:var(--navy-2)}
+.split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:16px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.note h4{font-size:14px;margin-bottom:8px}
+.note ul{margin:0;padding-left:18px;color:var(--muted);font-size:13.5px}
+.note li{margin:3px 0}
+
+/* console */
+.console-hd{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:16px}
+.stepper{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stepper li{display:flex;align-items:center;gap:10px;min-width:0;position:relative}
+.stepper li:not(:last-child)::after{content:"";flex:1;height:2px;background:var(--line);min-width:12px;margin-right:4px}
+.stepper li.done:not(:last-child)::after{background:var(--green)}
+.sd{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--line-2);color:var(--faint);border:1px solid var(--line)}
+.sd svg{width:14px;height:14px}
+.sl{font-size:14px;font-weight:600;color:var(--faint);white-space:nowrap}
+.stepper li.on .sd{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 0 0 4px rgba(15,27,45,.08)}
+.stepper li.on .sl{color:var(--text)}
+.stepper li.done .sd{background:var(--green);border-color:var(--green);color:#fff}
+.stepper li.done .sl{color:var(--text)}
+.stepper li.bad .sd{background:var(--red);border-color:var(--red);color:#fff}
+.stepper li.bad .sl{color:var(--red)}
+.stepper li.wait .sd{background:var(--saffron);border-color:var(--saffron);color:var(--navy)}
+.now{display:flex;gap:10px;align-items:baseline;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-2);font-size:14.5px}
+.now b{flex:none;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--saffron-bg);color:#8A5300}
+.now.bad b{background:var(--red-bg);color:var(--red)} .now.good b{background:var(--green-bg);color:var(--green)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;min-width:0}
+.card-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card-hd .k{flex:none;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:var(--navy);color:#fff;font-size:12px;font-weight:700}
+.card-hd h3{font-size:16px;font-weight:700}
+.card-hd .r{margin-left:auto}
+.help{font-size:13.5px;color:var(--muted);margin:-4px 0 12px}
+.samples{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.sample{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:500;cursor:pointer}
+.sample:hover{border-color:#C8D1DC;background:#FAFBFC}
+.sample.on{border-color:var(--navy);background:var(--navy);color:#fff}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.field{margin-bottom:12px}
+.input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:15px;transition:border-color .15s,box-shadow .15s}
+.input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+textarea.input{min-height:96px;resize:vertical}
+.send{width:100%;padding:12px}
+.kbd{font-size:12.5px;color:var(--faint);text-align:center;margin-top:8px}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(15,27,45,.2);border-top-color:var(--navy);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* trace */
+.status-row{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:10px;background:#FBFCFD;border:1px solid var(--line-2);margin-bottom:12px}
+.status-row .ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line-2);color:var(--muted)}
+.status-row .ic svg{width:15px;height:15px}
+.status-row.ok .ic{background:var(--green);color:#fff} .status-row.bad .ic{background:var(--red);color:#fff} .status-row.warn .ic{background:var(--saffron);color:var(--navy)}
+.status-row b{display:block;font-size:14.5px}
+.status-row span{font-size:13.5px;color:var(--muted)}
+.status-row .acts{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.engine{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--line-2);color:var(--navy-2)}
+.badge.aws{background:#FFF4E0;color:#8A5300} .badge.agent{background:var(--blue-bg);color:var(--blue)} .badge.rules{background:var(--saffron-bg);color:#8A5300} .badge.sample{background:var(--line-2);color:var(--muted)}
+.tools{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.tools .code{display:inline-flex;align-items:center;gap:5px}
+.tools .code::before{content:"";width:6px;height:6px;border-radius:50%;background:#C8D1DC}
+.tools .code.run{background:var(--blue-bg);color:var(--blue)} .tools .code.run::before{background:var(--blue);animation:blink .8s steps(2) infinite}
+.tools .code.done{background:var(--green-bg);color:#166B3B} .tools .code.done::before{background:var(--green)}
+@keyframes blink{50%{opacity:.2}}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:20px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-top:1px solid var(--line-2);font-size:14px;animation:in .25s ease-out}
+.steps li:first-child{border-top:0}
+@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;margin-top:1px;background:var(--green);color:#fff}
+.dot svg{width:11px;height:11px}
+.dot.no{background:var(--red)} .dot.warn{background:var(--saffron);color:var(--navy)}
+.dot.run{background:transparent;border:2px solid var(--line);border-top-color:var(--navy);animation:spin .8s linear infinite}
+.steps .t.ruled{color:var(--faint);text-decoration:line-through}
+.steps .ms{font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums}
+.steps .code{margin-left:6px;font-size:11px;padding:1px 6px}
+.reply{margin-top:12px;padding:12px;border-radius:10px;background:#FBFCFD;border:1px solid var(--line-2);white-space:pre-wrap;font-size:14px}
+.reply b{display:block;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.empty{color:var(--muted);font-size:14px;padding:6px 0}
+.emptybox{border:1px dashed #CBD3DE;border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:14px;background:#FBFCFD}
+.emptybox b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+
+/* plan */
+.plan{position:relative}
+.plan-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.st-PENDING{background:var(--saffron-bg);color:#8A5300} .st-APPROVED{background:var(--blue-bg);color:var(--blue)} .st-DELIVERED{background:var(--green-bg);color:var(--green)} .st-REJECTED{background:var(--line-2);color:var(--muted)}
+.pid{font-size:12.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.headline{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin:14px 0 6px}
+.thali{width:84px;height:84px}
+.thali .steam path{fill:none;stroke:#AAB4C2;stroke-width:2.5;stroke-linecap:round}
+.thali .steam{transition:opacity .6s}
+.thali.live .steam path{animation:steam 2.8s ease-in-out infinite}
+.thali.live .steam path:nth-child(2){animation-delay:.9s}.thali.live .steam path:nth-child(3){animation-delay:1.8s}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.plates{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.plates small{font-size:15px;font-weight:600;color:var(--muted);margin-left:4px}
+.items{font-size:14px;color:var(--muted);margin-top:6px}
+.diet{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:6px;margin-left:6px}
+.diet.veg{background:var(--green-bg);color:var(--green)} .diet.nonveg{background:#FDF0E6;color:#A24A0A}
+.fresh{margin:14px 0 4px}
+.fresh-row{display:flex;justify-content:space-between;font-size:13.5px}
+.fresh-row b{font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:999px;background:var(--line-2);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:inherit;background:var(--green);transition:width 1s linear,background .3s}
+.bar.mid i{background:var(--saffron)} .bar.low i{background:var(--red)}
+.timeline{list-style:none;margin:16px 0 0;padding:0}
+.timeline li{display:grid;grid-template-columns:28px 1fr auto;gap:12px;position:relative;padding-bottom:14px}
+.timeline li:not(:last-child)::before{content:"";position:absolute;left:13px;top:26px;bottom:2px;width:2px;background:var(--line)}
+.timeline li.passed:not(:last-child)::before{background:var(--green)}
+.tl-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;border:2px solid var(--line);background:#fff;color:var(--muted);z-index:1;transition:all .3s}
+.timeline li.passed .tl-ic{background:var(--green);border-color:var(--green);color:#fff}
+.timeline b{font-size:14.5px;display:block}
+.timeline span{font-size:13px;color:var(--muted)}
+.timeline time{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;padding-top:4px}
+.spare{font-size:13.5px;color:var(--green);font-weight:600}
+.warnline{font-size:13.5px;color:#8A5300;font-weight:600;margin-top:4px}
+.why{margin:14px 0;padding:12px 14px;border-radius:10px;background:#FBFCFD;border:1px solid var(--line-2);font-size:14px}
+.why b{display:block;font-size:12.5px;color:var(--muted);margin-bottom:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.slide{position:relative;flex:1;min-width:240px;height:48px;border-radius:12px;background:var(--navy);overflow:hidden}
+.slide .fill{position:absolute;inset:0;width:0;background:var(--green);transition:width .25s}
+.slide .lbl{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;font-size:14.5px;pointer-events:none;padding-left:40px}
+.slide input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:1;background:transparent;-webkit-appearance:none;appearance:none;cursor:grab}
+.slide input:focus-visible{outline:2px solid var(--saffron);outline-offset:2px}
+.slide input::-webkit-slider-runnable-track{height:48px;background:transparent}
+.slide input::-moz-range-track{height:48px;background:transparent}
+.slide input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:40px;margin-top:4px;border-radius:9px;background:var(--saffron) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%230F1B2D' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;border:0;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:grab}
+.slide input::-moz-range-thumb{width:44px;height:40px;border-radius:9px;background:var(--saffron) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6l6 6-6 6' fill='none' stroke='%230F1B2D' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat;border:0;cursor:grab}
+.slide.busy{opacity:.7;pointer-events:none}
+.stamp{position:absolute;right:18px;top:56px;padding:6px 12px;border:2.5px solid currentColor;border-radius:8px;font-weight:800;font-size:14px;letter-spacing:.06em;transform:rotate(-8deg);background:rgba(255,255,255,.85);pointer-events:none}
+.stamp.APPROVED{color:var(--blue)} .stamp.DELIVERED{color:var(--green)} .stamp.REJECTED{color:var(--muted)}
+.stamp.thump{animation:thump .35s cubic-bezier(.3,1.5,.5,1)}
+@keyframes thump{from{transform:rotate(-8deg) scale(1.8);opacity:0}}
+.skel{height:14px;border-radius:6px;margin:10px 0;background:linear-gradient(90deg,var(--line-2),#F8FAFC,var(--line-2));background-size:200% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.calm{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:10px}
+.calm.bad{background:var(--red-bg)} .calm.warn{background:var(--saffron-bg)}
+.calm b{display:block;font-size:14.5px}
+.calm span{font-size:13.5px;color:var(--muted)}
+
+/* map + record */
+#map{height:300px;border-radius:10px;border:1px solid var(--line);background:var(--line-2);z-index:1}
+.leaflet-container{font-family:var(--font)}
+.mk{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(15,27,45,.45)}
+.leaflet-tooltip.tip{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:2px 8px;font-weight:600;font-size:12px;box-shadow:none}
+.leaflet-tooltip.tip::before{display:none}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.record{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.record-hd{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;background:#FBFCFD;border-bottom:1px solid var(--line);font-size:13px}
+.record-hd b{font-size:13.5px}
+table.rec{width:100%;border-collapse:collapse;font-size:14px}
+table.rec td{padding:8px 14px;border-top:1px solid var(--line-2);vertical-align:top}
+table.rec tr:first-child td{border-top:0}
+table.rec td:first-child{color:var(--muted);width:40%}
+table.rec tr.print{animation:print .3s ease-out both}
+@keyframes print{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.rec-stamp{position:absolute;right:14px;bottom:12px;padding:4px 10px;border:2px solid var(--green);color:var(--green);border-radius:6px;font-size:12px;font-weight:800;letter-spacing:.06em;transform:rotate(-6deg);background:rgba(255,255,255,.9)}
+.rec-stamp.thump{animation:thump .35s .5s cubic-bezier(.3,1.5,.5,1) both}
+.rec-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12.5px;font-weight:600;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line);background:#FBFCFD}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.sel td{background:#F7F9FC}
+.tbl .num{font-variant-numeric:tabular-nums}
+.tablecard{padding:0;overflow:hidden}
+.tablecard .card-hd{padding:16px 18px 0}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(15,27,45,.35);z-index:60;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(480px,100%);background:#fff;z-index:61;transform:translateX(100%);visibility:hidden;transition:transform .25s ease-out,visibility 0s .25s;display:flex;flex-direction:column}
+.drawer.open{transform:none;visibility:visible;transition:transform .25s ease-out;box-shadow:-10px 0 30px rgba(15,27,45,.15)}
+.drawer-hd{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.drawer-hd h3{font-size:16px}
+.drawer-hd button{margin-left:auto}
+.drawer-body{padding:16px 18px;overflow:auto;flex:1}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:13.5px;margin-bottom:18px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:500;word-break:break-word}
+.drawer h4{font-size:13.5px;margin:18px 0 8px}
+.calls{list-style:none;margin:0;padding:0;font-size:13px}
+.calls li{border:1px solid var(--line);border-radius:8px;margin-bottom:6px}
+.calls summary{cursor:pointer;padding:8px 10px;display:flex;justify-content:space-between;gap:8px}
+.calls pre{margin:0;padding:8px 10px;border-top:1px solid var(--line-2);background:#FBFCFD;font-size:12px;overflow:auto;white-space:pre-wrap}
+
+footer{border-top:1px solid var(--line);background:#fff;padding:24px 0;font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+footer button{background:none;border:0;padding:0;color:var(--blue);font-weight:600;cursor:pointer;font-size:13px}
+
+.toasts{position:fixed;right:18px;bottom:18px;z-index:70;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{background:var(--navy);color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(15,27,45,.25);max-width:360px;animation:tin .25s ease-out}
+.toast.bad{background:var(--red)} .toast.good{background:var(--green)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+
+@media (max-width:1000px){
+  .hero .wrap,.grid{grid-template-columns:1fr}
+  .pipeline{grid-template-columns:1fr 1fr}
+  .pipeline li::after{display:none}
+  .split{grid-template-columns:1fr}
+  .nav nav{display:none}
+}
+@media (max-width:640px){
+  .wrap{padding:0 14px}
+  .pilot,.meals span{display:none}
+  .pipeline{grid-template-columns:1fr}
+  .stepper .sl{display:none}
+  .stepper li.on .sl{display:inline;font-size:13px}
+  .tbl thead{display:none}
+  .tbl tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:12px;border-bottom:1px solid var(--line-2)}
+  .tbl td{padding:0;border:0}
+  .tbl td.c-time,.tbl td.c-by{display:none}
+  .tbl td.c-route{grid-column:1/-1;color:var(--muted);font-size:13px}
+  .stamp{top:48px;right:10px}
+  .ghostbtn.uth{display:none}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">Bacha <span>Khana</span></div>
-  <div class="tag">The 11 PM dispatcher for leftover wedding food · Nashik pilot</div>
-  <div class="spacer"></div>
-  <div class="pill clock" id="clock">🕒 --:--</div>
-  <div class="pill meals">🍛 <b id="meals">0</b> meals saved</div>
+<a class="sr" href="#console">Skip to the dispatch console</a>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Bacha Khana home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="17" r="13" fill="#E6EBF1" stroke="#AAB4C2" stroke-width="1.5"/><circle cx="16" cy="17" r="9.5" fill="none" stroke="#C9D2DD" stroke-width="1"/><circle cx="11.5" cy="13.5" r="3.6" fill="#F7A21B"/><circle cx="20" cy="12.8" r="3.2" fill="#C2562B"/><path d="M11 23.5c2.2-5.6 7.6-7.6 12-6.6-2 4.8-7 7.8-12 6.6z" fill="#1F9D55"/><path d="M12.5 22.5c3-2.4 6-3.8 9-4.6" stroke="#E6F6EC" stroke-width=".8" fill="none"/></svg>
+      Bacha Khana <span class="pilot">Nashik pilot</span>
+    </a>
+    <nav aria-label="Sections"><a href="#how">How it works</a><a href="#console">Dispatch console</a><a href="#pickups">Pickups</a></nav>
+    <span class="sp"></span>
+    <div class="meals" aria-live="polite"><span>Meals saved tonight</span><b id="meals">0</b></div>
+    <button class="ghostbtn uth" type="button" id="openDrawer">Under the hood</button>
+  </div>
 </header>
 
-<main>
-  <div class="col">
-    <section class="card">
-      <h2>1 · Caterer's message</h2>
-      <p class="sub">Paste it exactly as sent - Hinglish, Marathi, typos and all.</p>
-      <div class="chips" id="chips"></div>
-      <div class="field">
-        <label for="caterer">Caterer</label>
-        <input id="caterer" value="Shree Caterers">
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <div class="tagline"><i></i>For food-rescue groups and wedding caterers</div>
+        <h1>Get leftover wedding food to a shelter before it spoils.</h1>
+        <p>Paste the caterer's WhatsApp message. An AI agent built on Strands Agents plans the shelter, the volunteer and a safe route in under a minute. You approve, and a volunteer delivers.</p>
+        <div class="cta"><a class="btn btn-primary" href="#console">Open the dispatch console</a><a class="link" href="#how">How it works</a></div>
       </div>
-      <div class="field">
-        <label for="msg">Message</label>
-        <textarea id="msg" placeholder="e.g. 120 plate dal makhani bacha hai, Gangapur Road lawns, 11:30 tak"></textarea>
+      <aside class="tonight" aria-label="Tonight's numbers">
+        <div class="tonight-hd">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="36" r="24" fill="#E6EBF1" stroke="#AAB4C2" stroke-width="2"/><circle cx="32" cy="36" r="18" fill="none" stroke="#C9D2DD"/><circle cx="23" cy="30" r="6.5" fill="#F7A21B"/><circle cx="40" cy="29" r="6" fill="#C2562B"/><ellipse cx="33" cy="45" rx="9" ry="4" fill="#F3EAD2"/><path d="M14 14c2-4-2-6 0-10M22 12c2-4-2-6 0-10" stroke="#AAB4C2" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+          <div><b>Tonight in Nashik</b><span>Live from this dispatch desk</span></div>
+        </div>
+        <div class="kpis">
+          <div class="kpi"><b id="k-meals">0</b><span>meals delivered</span></div>
+          <div class="kpi"><b id="k-pickups">0</b><span>pickups completed</span></div>
+          <div class="kpi"><b id="k-shelters">0</b><span>shelters reached</span></div>
+          <div class="kpi"><b id="k-open">0</b><span>waiting or on the way</span></div>
+        </div>
+        <small>Shelters, volunteers and earlier pickups are sample data for a Nashik pilot.</small>
+      </aside>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="wrap">
+      <div class="sec-hd">
+        <div><h2>How it works</h2><p>Five steps from a messy message to food on a plate. The agent proposes; a person decides.</p></div>
       </div>
-      <button class="primary" id="send">Send to dispatcher agent →</button>
-    </section>
+      <ol class="pipeline">
+        <li><span class="n">1</span><h3>Caterer messages</h3><p>Leftovers after a wedding, sent as usual on WhatsApp: Hinglish, Marathi, typos.</p></li>
+        <li><span class="n">2</span><h3>Agent plans</h3><p>A Strands agent reads it and calls five tools in order.</p>
+          <div class="chips"><span class="code">locate_pickup</span><span class="code">safe_window</span><span class="code">rank_shelters</span><span class="code">pick_volunteer</span><span class="code">create_dispatch</span></div></li>
+        <li><span class="n">3</span><h3>Plan is ready</h3><p>Shelter, volunteer, timed route (split across two shelters if needed) and the donation record.</p></li>
+        <li class="human"><span class="n">4</span><h3>You approve</h3><p>Nothing moves until a person approves. The volunteer is locked so no one is double-booked.</p></li>
+        <li><span class="n">5</span><h3>Volunteer delivers</h3><p>Pickup details go out on WhatsApp. Mark it delivered and the count goes up.</p></li>
+      </ol>
+      <div class="split">
+        <div class="note"><h4>What the AI does</h4><ul><li>Reads messy Hinglish and Marathi messages</li><li>Decides which tool to call next</li><li>Writes the explanation for the dispatcher</li></ul></div>
+        <div class="note"><h4>What plain code does</h4><ul><li>Distances, travel times and the 2-hour safe window</li><li>Shelter capacity, veg-only rules, the two-shelter split</li><li>The volunteer lock and the donation record</li></ul></div>
+        <div class="note"><h4>Built on AWS open source</h4><ul><li>Agent loop and tools: Strands Agents (by AWS)</li><li>Runs on Amazon Bedrock by setting one variable</li><li>If the model is down, a rule-based backup runs the same tools</li></ul></div>
+      </div>
+    </div>
+  </section>
 
-    <section class="card">
-      <h2>2 · Agent at work</h2>
-      <p class="sub">Each step the Strands agent takes, as it happens.</p>
-      <ul class="steps" id="steps"><li class="empty">Waiting for a message.</li></ul>
-      <div id="reply"></div>
-    </section>
+  <section class="block" id="console" style="padding-top:8px">
+    <div class="wrap">
+      <div class="sec-hd"><div><h2>Dispatch console</h2><p>You are the night dispatcher. Work through the four steps below.</p></div></div>
 
-    <section class="card">
-      <h2>Tonight's pickups</h2>
-      <p class="sub">Click one to open it.</p>
-      <table class="recent"><tbody id="recent"><tr><td class="empty">No pickups yet.</td></tr></tbody></table>
-    </section>
-  </div>
+      <div class="console-hd">
+        <ol class="stepper" id="stepper" aria-label="Progress">
+          <li data-s="1"><span class="sd">1</span><span class="sl">Paste message</span></li>
+          <li data-s="2"><span class="sd">2</span><span class="sl">Agent plans</span></li>
+          <li data-s="3"><span class="sd">3</span><span class="sl">You approve</span></li>
+          <li data-s="4"><span class="sd">4</span><span class="sl">Pickup and delivery</span></li>
+        </ol>
+        <div class="now" id="now" aria-live="polite"><b>Next</b><span id="nowText"></span></div>
+      </div>
 
-  <div class="col">
-    <section class="card" id="matchCard">
-      <h2>3 · Proposed pickup</h2>
-      <p class="sub">Nothing moves until a human approves.</p>
-      <div id="match"><div class="empty">The agent's proposal will appear here.</div></div>
-    </section>
+      <div class="grid">
+        <div class="col">
+          <div class="card" id="c1">
+            <div class="card-hd"><span class="k">1</span><h3>Caterer's message</h3></div>
+            <p class="help">Paste it exactly as it arrived, or pick a sample.</p>
+            <div class="samples" id="samples"></div>
+            <div class="field"><label for="caterer">Caterer</label><input class="input" id="caterer" value="Shree Caterers" autocomplete="off"></div>
+            <div class="field"><label for="msg">Message</label><textarea class="input" id="msg" placeholder="120 plate dal makhani bacha hai, Gangapur Road lawns, 11:30 tak"></textarea></div>
+            <button class="btn btn-primary send" id="send" type="button">Plan the pickup</button>
+            <div class="kbd">Ctrl + Enter also works. Planning takes 10 to 60 seconds.</div>
+          </div>
 
-    <section class="card">
-      <h2>Route</h2>
-      <div id="map"></div>
-      <div class="legend"><span><i style="background:#2563c9"></i>Volunteer</span><span><i style="background:#e8890c"></i>Pickup</span><span><i style="background:#1f8a4c"></i>Shelter</span></div>
-    </section>
+          <div class="card" id="c2">
+            <div class="card-hd"><span class="k">2</span><h3>Agent trace</h3><button class="btn btn-line btn-sm r" type="button" id="runDetails">Run details</button></div>
+            <div id="trace"></div>
+          </div>
+        </div>
 
-    <section class="card">
-      <h2>FSSAI surplus-food record</h2>
-      <p class="sub">Filled in automatically from the message - fields modelled on the record kept under FSSAI's Recovery and Distribution of Surplus Food Regulations, 2019.</p>
-      <div id="fssai"><div class="empty">Appears with the proposal.</div></div>
-    </section>
-  </div>
+        <div class="col">
+          <div class="card plan" id="c3"></div>
+          <div class="card" id="c4">
+            <div class="card-hd"><span class="k">4</span><h3>Route</h3></div>
+            <div id="map" role="img" aria-label="Map of the volunteer, pickup and shelters"></div>
+            <div class="legend"><span><i style="background:#2563EB"></i>Volunteer</span><span><i style="background:#F7A21B"></i>Pickup</span><span><i style="background:#1F9D55"></i>Shelter</span></div>
+          </div>
+          <div class="card" id="c5">
+            <div class="card-hd"><h3>Surplus food donation record</h3></div>
+            <p class="help">Fields aligned with FSSAI's surplus-food guidance (Recovery and Distribution of Surplus Food Regulations, 2019). Filled in from the message.</p>
+            <div id="record"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="pickups" style="padding-top:8px">
+    <div class="wrap">
+      <div class="card tablecard">
+        <div class="card-hd"><h3>Tonight's pickups</h3><span class="muted r" style="font-size:13px" id="pkCount"></span></div>
+        <div style="overflow-x:auto;margin-top:10px">
+          <table class="tbl">
+            <thead><tr><th>Time</th><th>Caterer</th><th>Plates</th><th>Route</th><th>Planned by</th><th>Status</th><th></th></tr></thead>
+            <tbody id="pkBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer>
-  Built with Strands Agents (AWS open-source agent SDK) · Sample shelter and volunteer data for the Nashik pilot ·
-  <button id="resetBtn">Reset demo data</button>
+  <div class="wrap">
+    <span>Bacha Khana, by Team Cold Zero for WeMakeDevs Winter Hacks. Agent built with Strands Agents. Map data from OpenStreetMap contributors. Shelters and volunteers are sample data.</span>
+    <button type="button" id="resetBtn">Reset demo data</button>
+  </div>
 </footer>
-<div class="toast" id="toast"></div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="drawer-hd"><h3 id="drawerTitle">Under the hood</h3><button class="btn btn-line btn-sm" type="button" id="closeDrawer">Close</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <script>
 const API = location.protocol.startsWith("http") ? location.origin : "http://localhost:8000";
-
-const PRESETS = [
-  { label: "Hinglish · Gangapur Road", caterer: "Shree Caterers", text: "120 plate dal makhani, paneer aur 300 roti bache hai, Gangapur Road lawns, 11:30 tak le jao" },
-  { label: "Marathi · Indira Nagar", caterer: "Annapurna Caterers", text: "आमच्याकडे 60 plate पुलाव आणि जिलेबी उरली आहे, Indira Nagar hall, 12 पर्यंत घेऊन जा" },
-  { label: "Missing details", caterer: "Royal Caterers", text: "bhai bahut khana bacha hai college road pe, jaldi aao" },
-  { label: "Too late (unsafe)", caterer: "Kalpana Caterers", text: "100 plate pulao bacha hai, panchavati, 9 baje tak tha" },
-];
-
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (id) => document.getElementById(id);
-let countdownTimer = null;
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
-    if (k === "class") n.className = v;
-    else if (k === "onclick") n.addEventListener("click", v);
-    else n.setAttribute(k, v);
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "html") n.innerHTML = v; else n.setAttribute(k, v);
   }
-  for (const k of kids.flat()) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
   return n;
 }
-function toast(text, isErr = false) {
-  const t = $("toast");
-  t.textContent = text; t.className = "toast" + (isErr ? " err" : ""); t.style.display = "block";
-  clearTimeout(toast._h); toast._h = setTimeout(() => (t.style.display = "none"), 4200);
+const fill = (node, ...kids) => node.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
+function toast(text, tone = "") {
+  const t = el("div", { class: "toast " + tone }, text); $("toasts").append(t);
+  setTimeout(() => t.remove(), 4200);
 }
 async function api(path, opts = {}) {
   const res = await fetch(API + path, { headers: { "Content-Type": "application/json" }, ...opts });
-  let body = null;
-  try { body = await res.json(); } catch (_) {}
-  if (!res.ok) throw new Error((body && body.detail) || `Request failed (${res.status})`);
+  let body = null; try { body = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    const d = body && body.detail;
+    throw new Error(Array.isArray(d) ? "The message must be between 3 and 1000 characters." : (typeof d === "string" ? d : "The server didn't answer. Check that it is running."));
+  }
   return body;
 }
-function newRunId() {
-  return (crypto.randomUUID && crypto.randomUUID()) || "run-" + Math.random().toString(36).slice(2);
-}
+const ICON = {
+  ok: '<svg viewBox="0 0 14 14"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  no: '<svg viewBox="0 0 14 14"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  warn: '<svg viewBox="0 0 14 14"><path d="M7 2.5v5.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="7" cy="11" r="1.4" fill="currentColor"/></svg>',
+  wait: '<svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 4v3l2 1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const SAMPLES = [
+  { label: "Hinglish, Gangapur Road", caterer: "Shree Caterers", text: "120 plate dal makhani, paneer aur 300 roti bache hai, Gangapur Road lawns, 11:30 tak le jao" },
+  { label: "200 plates, needs a split", caterer: "Rajmahal Caterers", text: "200 plates veg pulao n kadhi, Nashik Road station ke paas Rajmahal lawns, raat 12:30 tak" },
+  { label: "Marathi, Indira Nagar", caterer: "Annapurna Caterers", text: "आमच्याकडे 60 plate पुलाव आणि जिलेबी उरली आहे, Indira Nagar hall, 12 पर्यंत घेऊन जा" },
+  { label: "Chicken biryani", caterer: "Al-Noor Caterers", text: "80 plate chicken biryani aur raita bacha hai, Panchavati hall, 11:45 tak" },
+  { label: "Missing details", caterer: "Royal Caterers", text: "bhai bahut khana bacha hai college road pe, jaldi aao" },
+  { label: "Too late to serve", caterer: "Kalpana Caterers", text: "100 plate pulao bacha hai, panchavati, 9 baje tak tha" },
+];
+const TOOL = { "📍": "locate_pickup", "❓": null, "⏱️": "safe_window", "⛔": "safe_window", "🏠": "rank_shelters", "✖️": "rank_shelters", "🛵": "pick_volunteer", "⚠️": null, "🛑": "create_dispatch", "➗": "create_dispatch", "🚚": "create_dispatch", "📄": "create_dispatch" };
+const CHAIN = ["locate_pickup", "safe_window", "rank_shelters", "pick_volunteer", "create_dispatch"];
+const NO = new Set(["⛔", "🛑", "✖️"]), WARN = new Set(["⚠️", "⏳", "❓", "💬", "🔁", "🛟"]);
 
-// ---------- header ----------
-async function refreshHeader() {
-  try { $("meals").textContent = (await api("/stats")).meals_saved; } catch (_) {}
-  try { $("clock").textContent = "🕒 " + (await api("/clock")).now; } catch (_) {}
-}
+/* ---------------------------------------------------------------
+   ONE STATE. Everything on the page is drawn from it.
+   phase: idle | planning | awaiting_approval | approved | delivered | rejected | no_pickup | failed
+   --------------------------------------------------------------- */
+const S = { phase: "idle", donation: null, steps: [], summary: "", engine: null, usage: null, trace: [], seconds: null,
+  error: "", noPickup: null, lastMessage: null, thump: false, ride: false, health: null };
+function set(patch) { Object.assign(S, patch); render(); S.thump = false; S.ride = false; }
+const phaseFromStatus = (st) => ({ PENDING: "awaiting_approval", APPROVED: "approved", DELIVERED: "delivered", REJECTED: "rejected" }[st] || "idle");
 
-// ---------- presets ----------
-for (const p of PRESETS) {
-  $("chips").append(el("button", { class: "chip", onclick: () => { $("msg").value = p.text; $("caterer").value = p.caterer; } }, p.label));
-}
+function render() { renderStepper(); renderTrace(); renderPlan(); renderMap(); renderRecord(); }
 
-// ---------- live steps ----------
-function renderSteps(steps, done) {
-  const ul = $("steps");
-  ul.replaceChildren();
-  steps.forEach((s, i) => {
-    const last = done && i === steps.length - 1;
-    const bad = s.icon === "⛔" || s.icon === "⚠️" || s.icon === "🛑";
-    ul.append(el("li", { class: "step" + (last && s.icon === "✅" ? " final" : "") + (bad ? " bad" : "") },
-      el("span", { class: "ic" }, s.icon), el("span", {}, s.text)));
+/* stepper + next action */
+function renderStepper() {
+  const d = S.donation;
+  const map = {
+    idle: [{ 1: "on" }, "Pick a sample or paste the caterer's message, then press Plan the pickup.", ""],
+    planning: [{ 1: "done", 2: "on" }, "The agent is planning. Each tool it calls appears in step 2 as it happens.", ""],
+    failed: [{ 1: "done", 2: "bad" }, "The planner couldn't finish. Nothing was sent. Press Try again in step 2.", "bad"],
+    no_pickup: [{ 1: "done", 2: "wait" }, S.noPickup === "unsafe" ? "No pickup: this food is past its safe time, so nobody is sent." : "No pickup yet: the caterer needs to send a few more details. See the question in step 2.", S.noPickup === "unsafe" ? "bad" : ""],
+    awaiting_approval: [{ 1: "done", 2: "done", 3: "on" }, "Check the plan in step 3. Slide to approve and dispatch, or reject it.", ""],
+    approved: [{ 1: "done", 2: "done", 3: "done", 4: "on" }, d ? `${d.volunteer.name} is on the way. Send the pickup on WhatsApp, then mark it delivered.` : "", ""],
+    delivered: [{ 1: "done", 2: "done", 3: "done", 4: "done" }, d ? `Delivered. ${d.plates} meals reached a shelter. Plan the next pickup whenever you're ready.` : "", "good"],
+    rejected: [{ 1: "done", 2: "done", 3: "bad" }, "Rejected. Nobody was sent. Plan another pickup.", ""],
+  }[S.phase];
+  document.querySelectorAll("#stepper li").forEach((li) => {
+    const st = map[0][li.dataset.s] || "";
+    li.className = st;
+    const sd = li.querySelector(".sd");
+    sd.innerHTML = st === "done" ? ICON.ok : st === "bad" ? ICON.no : st === "wait" ? ICON.warn : li.dataset.s;
   });
-  if (!done) ul.append(el("li", { class: "thinking" }, el("span", { class: "dot" }), "Agent is thinking..."));
+  $("now").className = "now " + map[2];
+  $("now").firstChild.textContent = map[2] === "good" ? "Done" : map[2] === "bad" ? "Stopped" : "Next";
+  $("nowText").textContent = map[1];
 }
 
-function clearProposal(note) {
-  clearInterval(countdownTimer);
-  $("match").replaceChildren(el("div", { class: "empty" }, note || "The agent's proposal will appear here."));
-  $("fssai").replaceChildren(el("div", { class: "empty" }, "Appears with the proposal."));
-  if (layer) layer.clearLayers();
+/* step 2: trace */
+const fmtDt = (d) => d < 1 ? `+${Math.round(d * 1000)} ms` : `+${d.toFixed(1)} s`;
+function stepRows(steps, done) {
+  const t0 = steps.length ? steps[0].t : 0;
+  return steps.map((s, i) => {
+    const last = i === steps.length - 1;
+    let kind = "", icon = ICON.ok, ruled = false;
+    if (NO.has(s.icon)) { kind = "no"; icon = ICON.no; ruled = s.icon === "✖️"; } else if (WARN.has(s.icon)) { kind = "warn"; icon = ICON.warn; }
+    const dot = (!done && last && !kind) ? el("span", { class: "dot run" }) : el("span", { class: "dot " + kind, html: icon });
+    return el("li", {}, dot, el("span", { class: "t" + (ruled ? " ruled" : "") }, s.text, TOOL[s.icon] ? el("span", { class: "code" }, TOOL[s.icon]) : null),
+      el("span", { class: "ms" }, s.t && t0 ? fmtDt(s.t - t0) : ""));
+  });
+}
+function toolChips(steps, done) {
+  const seen = new Set(steps.map((s) => TOOL[s.icon]).filter(Boolean));
+  const last = [...steps].reverse().map((s) => TOOL[s.icon]).find(Boolean);
+  return el("div", { class: "tools", "aria-label": "Tools called" }, CHAIN.map((t) => el("span", { class: "code " + (seen.has(t) ? (!done && t === last ? "run" : "done") : "") }, t)));
+}
+function engineBadges(engine) {
+  if (!engine) return null;
+  const rules = engine.mode === "rules";
+  return el("div", { class: "engine" },
+    el("span", { class: "badge aws" }, "Strands Agents"),
+    el("span", { class: "badge " + (rules ? "rules" : "agent") }, rules ? "Rule-based backup" : `Model: ${engine.model}`),
+    S.seconds != null ? el("span", { class: "badge" }, `${S.seconds}s`) : null);
+}
+function statusRow(tone, icon, title, sub, acts) {
+  return el("div", { class: "status-row " + tone }, el("span", { class: "ic", html: icon }), el("div", {}, el("b", {}, title), el("span", {}, sub), acts ? el("div", { class: "acts" }, acts) : null));
+}
+function renderTrace() {
+  const box = $("trace"), p = S.phase;
+  if (p === "idle") return fill(box, el("div", { class: "emptybox" }, el("b", {}, "Waiting for a message"), "Each tool the agent calls will show up here, in order, with timings."));
+  const done = p !== "planning";
+  let head;
+  if (p === "planning") head = statusRow("", '<span class="spin"></span>', "Planning the pickup", "The Strands agent is reading the message and calling tools.");
+  else if (p === "failed") head = statusRow("bad", ICON.no, "The planner couldn't finish", S.error || "Nothing was sent.",
+    [el("button", { class: "btn btn-primary btn-sm", type: "button", onclick: () => S.lastMessage && send(S.lastMessage) }, "Try again")]);
+  else if (p === "no_pickup") head = statusRow(S.noPickup === "unsafe" ? "bad" : "warn", S.noPickup === "unsafe" ? ICON.no : ICON.warn,
+    S.noPickup === "unsafe" ? "Not safe to send" : "Needs more details", S.noPickup === "unsafe" ? "The food is past its safe time. Nobody was sent." : "The agent asked the caterer a question instead of guessing.");
+  else head = statusRow("ok", ICON.ok, "Plan ready", S.engine && S.engine.mode === "rules"
+    ? `The AI model was unavailable (${S.engine.reason}), so the rule-based backup planned it with the same tools.`
+    : "The agent finished. Review the plan in step 3.");
+  const showSteps = S.steps.length && p !== "failed";
+  fill(box, head, engineBadges(p === "planning" ? null : S.engine), showSteps || p === "planning" ? toolChips(S.steps, done) : null,
+    showSteps ? el("ul", { class: "steps" }, stepRows(S.steps, done)) : null,
+    S.summary && done && p !== "failed" ? el("div", { class: "reply" }, el("b", {}, "Agent's reply"), S.summary) : null);
 }
 
-// ---------- dispatch ----------
-$("send").addEventListener("click", async () => {
-  const message = $("msg").value.trim();
-  if (!message) { toast("Paste the caterer's message first.", true); return; }
-  const runId = newRunId();
-  $("send").disabled = true; $("send").textContent = "Agent working...";
-  $("reply").replaceChildren();
-  clearProposal("Waiting for the agent...");
-  renderSteps([], false);
-  const poll = setInterval(async () => {
-    try { const p = await api(`/progress/${runId}`); renderSteps(p.steps, false); } catch (_) {}
-  }, 700);
-  try {
-    const out = await api("/dispatch", { method: "POST", body: JSON.stringify({ message, caterer_name: $("caterer").value || "Caterer", run_id: runId }) });
-    clearInterval(poll);
-    const p = await api(`/progress/${runId}`);
-    renderSteps(p.steps, true);
-    $("reply").replaceChildren(el("div", { class: "reply" }, out.summary || "(no reply)"));
-    if (out.donation) showDonation(out.donation);
-    else clearProposal("No pickup proposed for this message - see the agent's reply.");
-    await loadRecent();
-  } catch (e) {
-    clearInterval(poll);
-    renderSteps([{ icon: "⚠️", text: e.message }], true);
-    toast(e.message, true);
-  } finally {
-    $("send").disabled = false; $("send").textContent = "Send to dispatcher agent →";
-  }
-});
-
-// ---------- proposal card ----------
-function deadlineMs(d) { return Date.parse(d.created_at) + d.minutes_left_at_creation * 60000; }
-
-function showDonation(d) {
-  const box = $("match");
-  const cd = el("div", { class: "countdown" }, el("div", { class: "big", id: "cdBig" }, "--:--"), el("div", { class: "small" }, `safe until ${d.safe_until}`));
-  const items = (d.items || []).join(", ");
-  const route = el("div", { class: "route" },
-    el("div", { class: "node" }, el("div", { class: "k" }, "Volunteer"), el("div", { class: "v" }, d.volunteer.name), el("div", { class: "m" }, d.volunteer.vehicle)),
-    el("div", { class: "arrow" }, "→"),
-    el("div", { class: "node" }, el("div", { class: "k" }, "Pickup"), el("div", { class: "v" }, d.caterer_name), el("div", { class: "m" }, d.pickup.area)),
-    el("div", { class: "arrow" }, "→"),
-    el("div", { class: "node" }, el("div", { class: "k" }, "Shelter"), el("div", { class: "v" }, d.shelter.name), el("div", { class: "m" }, `${d.shelter.area} · ${d.shelter.people_tonight} people tonight`)),
-  );
+/* step 3: plan */
+const routeOf = (d) => (d.route && d.route.drops) ? d.route : { pickup_eta: null, drops: [{ shelter: d.shelter, plates: d.plates, eta: null }], spare_min: null, unplaced_plates: 0 };
+function fmtLeft(sec) {
+  if (sec <= 0) return "Past safe time";
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  return (h ? `${h}h ${m}m` : m ? `${m}m` : "under 1m") + " left";
+}
+function waText(d) {
+  const r = routeOf(d);
+  return `Bacha Khana pickup ${d.id}: collect from ${d.caterer_name}, ${d.pickup.area}${r.pickup_eta ? " at " + r.pickup_eta : ""}. Deliver ${r.drops.map((x) => `${x.plates} plates to ${x.shelter.name}, ${x.shelter.area}`).join("; then ")}. Safe until ${d.safe_until}.`;
+}
+const STATUS = { PENDING: "Waiting for approval", APPROVED: "Volunteer on the way", DELIVERED: "Delivered", REJECTED: "Rejected" };
+const planHead = () => el("div", { class: "card-hd" }, el("span", { class: "k" }, "3"), el("h3", {}, "Plan to approve"));
+let timer = null;
+function renderPlan() {
+  const box = $("c3"), p = S.phase, d = S.donation;
+  clearInterval(timer);
+  if (p === "idle" || p === "failed") return fill(box, planHead(), el("div", { class: "emptybox" }, el("b", {}, "No plan yet"), "The agent's plan appears here: who picks up, where it goes and by when."));
+  if (p === "planning") return fill(box, planHead(), el("div", { class: "skel", style: "width:40%" }), el("div", { class: "skel", style: "width:70%;height:30px" }), el("div", { class: "skel" }), el("div", { class: "skel", style: "width:85%" }), el("div", { class: "skel", style: "width:60%" }));
+  if (p === "no_pickup") return fill(box, planHead(), el("div", { class: "calm " + (S.noPickup === "unsafe" ? "bad" : "warn") },
+    el("div", {}, el("b", {}, S.noPickup === "unsafe" ? "No pickup: this food is no longer safe to serve" : "No pickup yet: details are missing"),
+      el("span", {}, S.noPickup === "unsafe" ? "Food kept past its safe time can make people sick, so nobody is sent." : "Send a new message with the plates, the time and the place."))));
+  if (!d) return;
+  const r = routeOf(d), live = d.status === "PENDING" || d.status === "APPROVED";
+  const passed = { PENDING: -1, APPROVED: 1, DELIVERED: 99, REJECTED: -1 }[d.status];
+  const stops = [
+    { ic: "V", title: d.volunteer.name, sub: `Volunteer, ${d.volunteer.vehicle}`, time: "" },
+    { ic: "P", title: `Pick up at ${d.pickup.area}`, sub: d.caterer_name, time: r.pickup_eta || "" },
+    ...r.drops.map((x, i) => ({ ic: String(i + 1), title: x.shelter.name, sub: `${x.plates} plates, ${x.shelter.area}, ${x.shelter.people_tonight} people tonight`, time: x.eta || "" })),
+  ];
   const actions = el("div", { class: "actions" });
   if (d.status === "PENDING") {
-    actions.append(
-      el("button", { class: "ok", onclick: () => approve(d) }, "✓ Approve & send volunteer"),
-      el("button", { class: "ghost", onclick: () => reject(d) }, "Reject"),
-    );
-  } else if (d.status === "APPROVED") {
-    const waText = `Bacha Khana pickup ${d.id}: collect ${d.plates} plates (${items}) from ${d.caterer_name}, ${d.pickup.area}. Deliver to ${d.shelter.name}, ${d.shelter.area} before ${d.safe_until}.`;
-    actions.append(
-      el("a", { href: "https://wa.me/?text=" + encodeURIComponent(waText), target: "_blank", rel: "noopener" }, el("button", { class: "wa" }, "Send to volunteer on WhatsApp")),
-      el("button", { class: "ok", onclick: () => markDelivered(d) }, "Mark delivered"),
-    );
+    const fillEl = el("span", { class: "fill" });
+    const input = el("input", { type: "range", min: "0", max: "100", step: "1", value: "0", "aria-label": "Slide to approve and dispatch (or press End)" });
+    const wrap = el("div", { class: "slide" }, fillEl, el("span", { class: "lbl" }, "Slide to approve and dispatch"), input);
+    input.addEventListener("input", () => { fillEl.style.width = input.value + "%"; });
+    const release = () => { if (wrap.classList.contains("busy")) return; if (+input.value >= 92) { wrap.classList.add("busy"); approve(d); } else { input.value = 0; fillEl.style.width = "0"; } };
+    input.addEventListener("change", release); input.addEventListener("pointerup", release);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { input.value = 100; release(); } });
+    actions.append(wrap, el("button", { class: "btn btn-line", type: "button", onclick: () => reject(d) }, "Reject"));
   }
-  box.replaceChildren(
-    el("div", { class: "match-top" },
-      el("div", {}, el("span", { class: `status s-${d.status}` }, d.status), el("div", { style: "font-size:20px;font-weight:800;margin-top:8px" }, `${d.plates} plates`), el("div", { class: "sub", style: "margin:2px 0 0" }, items)),
-      d.status === "PENDING" || d.status === "APPROVED" ? cd : el("div", { class: "small" }, d.id)),
-    route,
-    el("div", { class: "why" }, "🧠 ", d.reasoning),
-    actions,
-  );
-  startCountdown(d);
-  drawMap(d);
-  showFssai(d);
+  if (d.status === "APPROVED") actions.append(
+    el("a", { class: "btn btn-wa", href: "https://wa.me/?text=" + encodeURIComponent(waText(d)), target: "_blank", rel: "noopener" }, "Send pickup on WhatsApp"),
+    el("button", { class: "btn btn-green", type: "button", onclick: () => markDelivered(d) }, "Mark delivered"));
+  const stamp = { APPROVED: "DISPATCHED", DELIVERED: "DELIVERED", REJECTED: "REJECTED" }[d.status];
+  fill(box, planHead(),
+    stamp ? el("div", { class: `stamp ${d.status}` + (S.thump ? " thump" : "") }, stamp) : null,
+    el("div", { class: "plan-top" }, el("span", { class: "chip st-" + d.status }, STATUS[d.status]), el("span", { class: "pid" }, d.id)),
+    el("div", { class: "headline" },
+      el("span", { "aria-hidden": "true", html: `<svg class="thali${live && !REDUCED ? " live" : ""}" viewBox="0 0 84 84">` +
+        '<g class="steam" id="steam"><path d="M30 22c-4-5 4-8 0-14"/><path d="M42 20c-4-5 4-8 0-14"/><path d="M54 22c-4-5 4-8 0-14"/></g><ellipse cx="42" cy="56" rx="34" ry="18" fill="#E6EBF1" stroke="#AAB4C2" stroke-width="2"/><ellipse cx="42" cy="55" rx="25" ry="12" fill="none" stroke="#C9D2DD"/><ellipse cx="30" cy="51" rx="8" ry="4.5" fill="#F7A21B"/><ellipse cx="52" cy="50" rx="7.5" ry="4.2" fill="#C2562B"/><ellipse cx="42" cy="61" rx="10" ry="4" fill="#F3EAD2"/><path d="M58 60c4-2 8-1 10 1-3 3-7 3-10-1z" fill="#1F9D55"/></svg>' }),
+      el("div", {}, el("div", { class: "plates" }, d.plates, el("small", {}, "plates")),
+        el("div", { class: "items" }, (d.items || []).join(", "), d.contains_non_veg != null ? el("span", { class: "diet " + (d.contains_non_veg ? "nonveg" : "veg") }, d.contains_non_veg ? "Non-veg" : "Veg") : null))),
+    live ? el("div", { class: "fresh" }, el("div", { class: "fresh-row" }, el("span", {}, `Safe to serve until ${d.safe_until}`), el("b", { id: "left" }, "")), el("div", { class: "bar", id: "bar" }, el("i"))) : null,
+    el("ol", { class: "timeline", id: "tl" }, stops.map((s, i) => el("li", { class: i <= passed ? "passed" : "" },
+      el("span", { class: "tl-ic" }, s.ic), el("div", {}, el("b", {}, s.title), el("span", {}, s.sub)), el("time", {}, s.time)))),
+    live && r.spare_min != null ? el("div", { class: "spare" }, `Last drop lands ${r.spare_min} min before the food stops being safe.`) : null,
+    r.unplaced_plates > 0 ? el("div", { class: "warnline" }, `${r.unplaced_plates} plates are left after both drops and need a second trip.`) : null,
+    el("div", { class: "why" }, el("b", {}, "Why this plan"), d.reasoning),
+    actions);
+  if (S.ride && !REDUCED) {
+    const lis = [...$("tl").children]; lis.forEach((li) => li.classList.remove("passed"));
+    lis.forEach((li, i) => setTimeout(() => li.classList.add("passed"), 250 + i * 350));
+  }
+  if (live) {
+    const total = d.minutes_left_at_creation * 60, end = Date.parse(d.created_at) + total * 1000;
+    const tick = () => {
+      const bar = $("bar"); if (!bar) return clearInterval(timer);
+      const left = Math.max(0, Math.floor((end - Date.now()) / 1000)), frac = left / Math.max(total, 1);
+      $("left").textContent = fmtLeft(left);
+      bar.firstChild.style.width = frac * 100 + "%";
+      bar.className = "bar" + (left <= 900 ? " low" : left <= 2700 ? " mid" : "");
+      const steam = $("steam"); if (steam) steam.style.opacity = Math.max(.08, frac);
+    };
+    tick(); timer = setInterval(tick, 1000);
+  }
 }
 
-function startCountdown(d) {
-  clearInterval(countdownTimer);
-  const tick = () => {
-    const big = $("cdBig"); if (!big) return clearInterval(countdownTimer);
-    const left = Math.max(0, Math.floor((deadlineMs(d) - Date.now()) / 1000));
-    const m = Math.floor(left / 60), s = left % 60;
-    big.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-    big.className = "big " + (m >= 60 ? "c-ok" : m >= 30 ? "c-warn" : "c-bad");
-    if (left === 0) { big.textContent = "UNSAFE"; clearInterval(countdownTimer); }
-  };
-  tick(); countdownTimer = setInterval(tick, 1000);
-}
-
-async function approve(d) {
-  try {
-    const r = await api(`/donations/${d.id}/approve`, { method: "POST", body: JSON.stringify({ approver: d.caterer_name }) });
-    toast(`Approved - ${r.volunteer.name} is locked to this pickup.`);
-    showDonation(r); loadRecent();
-  } catch (e) { toast("Blocked: " + e.message, true); }
-}
-async function reject(d) {
-  try { const r = await api(`/donations/${d.id}/reject`, { method: "POST" }); showDonation(r); loadRecent(); } catch (e) { toast(e.message, true); }
-}
-async function markDelivered(d) {
-  try {
-    const r = await api(`/donations/${d.id}/delivered`, { method: "POST" });
-    toast(`Delivered - ${r.plates} meals saved from the bin.`);
-    showDonation(r); loadRecent(); refreshHeader();
-  } catch (e) { toast(e.message, true); }
-}
-
-// ---------- map (page still works if the map library fails to load) ----------
+/* map */
 let map = null, layer = null;
 if (window.L) {
   map = L.map("map", { scrollWheelZoom: false }).setView([19.99, 73.78], 12);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-  }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   layer = L.layerGroup().addTo(map);
-} else {
-  $("map").replaceChildren(el("div", { class: "empty", style: "padding:20px" }, "Map could not load (check internet). Everything else still works."));
+} else fill($("map"), el("div", { class: "empty", style: "padding:16px" }, "The map needs an internet connection. Everything else still works."));
+function marker(lat, lng, color, label) {
+  return L.marker([lat, lng], { icon: L.divIcon({ className: "", html: `<div class="mk" style="background:${color}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] }) })
+    .bindTooltip(label, { permanent: true, direction: "top", offset: [0, -10], className: "tip" });
 }
-function dot(lat, lng, color, label) {
-  return L.circleMarker([lat, lng], { radius: 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 }).bindTooltip(label, { permanent: true, direction: "top", offset: [0, -8] });
-}
-function drawMap(d) {
+function renderMap() {
   if (!map) return;
   layer.clearLayers();
-  const v = [d.volunteer.lat, d.volunteer.lng], p = [d.pickup.lat, d.pickup.lng], s = [d.shelter.lat, d.shelter.lng];
-  L.polyline([v, p], { color: "#2563c9", weight: 3, dashArray: "6 6" }).addTo(layer);
-  L.polyline([p, s], { color: "#e8890c", weight: 4 }).addTo(layer);
-  dot(...v, "#2563c9", d.volunteer.name).addTo(layer);
-  dot(...p, "#e8890c", "Pickup: " + d.pickup.area).addTo(layer);
-  dot(...s, "#1f8a4c", d.shelter.name).addTo(layer);
-  map.fitBounds(L.latLngBounds([v, p, s]).pad(0.25));
+  const d = S.donation;
+  if (!d || !["awaiting_approval", "approved", "delivered", "rejected"].includes(S.phase)) return;
+  const r = routeOf(d), v = [d.volunteer.lat, d.volunteer.lng], p = [d.pickup.lat, d.pickup.lng], ds = r.drops.map((x) => [x.shelter.lat, x.shelter.lng]);
+  L.polyline([v, p], { color: "#2563EB", weight: 3, dashArray: "2 8", lineCap: "round" }).addTo(layer);
+  L.polyline([p, ...ds], { color: "#0F1B2D", weight: 4, opacity: .85, lineCap: "round" }).addTo(layer);
+  marker(...v, "#2563EB", d.volunteer.name).addTo(layer);
+  marker(...p, "#F7A21B", "Pickup").addTo(layer);
+  r.drops.forEach((x, i) => marker(x.shelter.lat, x.shelter.lng, "#1F9D55", `${r.drops.length > 1 ? i + 1 + ". " : ""}${x.shelter.name}`).addTo(layer));
+  setTimeout(() => { map.invalidateSize(); map.fitBounds(L.latLngBounds([v, p, ...ds]).pad(0.3)); }, 60);
 }
 
-// ---------- FSSAI record ----------
-const FSSAI_LABELS = {
-  donor_name: "Food donor", donor_address: "Donor address", distribution_organisation: "Distribution organisation",
-  donation_date: "Date of donation", food_items: "Food items", quantity_plates: "Quantity (plates)",
-  batch_number: "Batch number", safe_until: "Safe to serve until", transported_by: "Transported by",
-};
-function showFssai(d) {
-  const r = d.fssai_record || {};
-  const rows = Object.entries(FSSAI_LABELS).map(([k, label]) =>
-    el("tr", {}, el("td", {}, label), el("td", {}, Array.isArray(r[k]) ? r[k].join(", ") : (r[k] ?? "-"))));
-  const dl = el("button", { class: "ghost", style: "margin-top:12px", onclick: () => {
-    const blob = new Blob([JSON.stringify(r, null, 2)], { type: "application/json" });
-    const a = el("a", { href: URL.createObjectURL(blob), download: `${r.batch_number || d.id}.json` });
-    document.body.append(a); a.click(); a.remove();
-  } }, "⬇ Download record");
-  $("fssai").replaceChildren(el("table", {}, el("tbody", {}, rows)), dl);
+/* FSSAI record */
+const FSSAI = { donor_name: "Food donor", donor_address: "Donor address", distribution_organisation: "Distribution organisation", donation_date: "Date of donation",
+  food_items: "Food items", food_type: "Veg or non-veg", quantity_plates: "Quantity (plates)", batch_number: "Batch number", safe_until: "Safe to serve until", transported_by: "Transported by" };
+let lastRecordId = null;
+function renderRecord() {
+  const box = $("record"), d = S.donation;
+  if (!d || !["awaiting_approval", "approved", "delivered", "rejected"].includes(S.phase)) {
+    lastRecordId = null;
+    return fill(box, el("div", { class: "emptybox" }, el("b", {}, "No record yet"), "Filled in automatically once the agent has a plan."));
+  }
+  const rec = d.fssai_record || {}, printing = lastRecordId !== d.id && !REDUCED;
+  lastRecordId = d.id;
+  const rows = Object.entries(FSSAI).filter(([k]) => rec[k] != null).map(([k, label], i) =>
+    el("tr", { class: printing ? "print" : "", style: printing ? `animation-delay:${i * 90}ms` : null }, el("td", {}, label), el("td", {}, Array.isArray(rec[k]) ? rec[k].join(", ") : rec[k])));
+  const recorded = d.status === "APPROVED" || d.status === "DELIVERED";
+  fill(box, el("div", { class: "record" },
+    el("div", { class: "record-hd" }, el("b", {}, "Donation record"), el("span", { class: "muted" }, rec.batch_number || "")),
+    el("table", { class: "rec" }, el("tbody", {}, rows)),
+    recorded ? el("span", { class: "rec-stamp" + (S.thump ? " thump" : "") }, "RECORDED") : null),
+    el("div", { class: "rec-foot" }, el("span", {}, recorded ? "Saved with the pickup. Kept for the donor's records." : "Saved when you approve the plan."),
+      el("button", { class: "btn btn-line btn-sm", type: "button", onclick: () => {
+        const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(rec, null, 2)], { type: "application/json" })), download: `${rec.batch_number || d.id}.json` });
+        document.body.append(a); a.click(); a.remove();
+      } }, "Download")));
 }
 
-// ---------- recent ----------
-async function loadRecent() {
-  let list = [];
-  try { list = await api("/donations"); } catch (_) { return; }
-  const tb = $("recent");
-  if (!list.length) { tb.replaceChildren(el("tr", {}, el("td", { class: "empty" }, "No pickups yet."))); return; }
-  tb.replaceChildren(...list.slice(0, 8).map((d) =>
-    el("tr", { onclick: () => showDonation(d) },
-      el("td", {}, `${d.plates} plates · ${d.caterer_name}`),
-      el("td", {}, `${d.pickup.area} → ${d.shelter.name}`),
-      el("td", {}, el("span", { class: `status s-${d.status}` }, d.status)))));
+/* pickups table */
+async function loadPickups() {
+  let list = []; try { list = await api("/donations"); } catch (_) { return; }
+  $("pkCount").textContent = list.length ? `${list.length} tonight` : "";
+  if (!list.length) return fill($("pkBody"), el("tr", {}, el("td", { colspan: "7", class: "empty" }, "No pickups yet tonight.")));
+  fill($("pkBody"), list.map((d) => {
+    const r = routeOf(d), by = d.sample ? ["sample", "Sample"] : d.engine && d.engine.mode === "rules" ? ["rules", "Backup"] : ["agent", "Agent"];
+    const time = new Date(d.created_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" });
+    return el("tr", { class: S.donation && S.donation.id === d.id ? "sel" : "" },
+      el("td", { class: "c-time num" }, time),
+      el("td", {}, el("b", {}, d.caterer_name)),
+      el("td", { class: "num" }, d.plates),
+      el("td", { class: "c-route" }, `${d.pickup.area} to ${r.drops.map((x) => x.shelter.name).join(" and ")}`),
+      el("td", { class: "c-by" }, el("span", { class: "badge " + by[0] }, by[1])),
+      el("td", {}, el("span", { class: "chip st-" + d.status }, STATUS[d.status])),
+      el("td", {}, el("button", { class: "btn btn-line btn-sm", type: "button", onclick: () => openPickup(d) }, "Open")));
+  }));
+}
+function openPickup(d) {
+  set({ donation: d, phase: phaseFromStatus(d.status), steps: [], summary: "", engine: d.engine || null, seconds: null, trace: [], usage: null });
+  loadPickups(); $("c3").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
 }
 
+/* stats + count-up */
+function countTo(node, to) {
+  const from = Number(node.textContent) || 0;
+  if (from === to || REDUCED) { node.textContent = to; return; }
+  const start = performance.now();
+  const tick = (now) => { const q = Math.min(1, (now - start) / 800); node.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+async function refreshStats() {
+  try {
+    const s = await api("/stats");
+    countTo($("meals"), s.meals_saved); countTo($("k-meals"), s.meals_saved); countTo($("k-pickups"), s.pickups_delivered);
+    countTo($("k-shelters"), s.shelters_reached || 0); countTo($("k-open"), (s.pending || 0) + (s.on_the_way || 0));
+  } catch (_) {}
+}
+
+/* actions */
+for (const sm of SAMPLES) $("samples").append(el("button", { class: "sample", type: "button", onclick: (e) => {
+  $("msg").value = sm.text; $("caterer").value = sm.caterer;
+  document.querySelectorAll(".sample").forEach((b) => b.classList.toggle("on", b === e.currentTarget));
+} }, sm.label));
+$("msg").addEventListener("input", () => document.querySelectorAll(".sample").forEach((b) => b.classList.remove("on")));
+
+const newRunId = () => (crypto.randomUUID && crypto.randomUUID()) || "run-" + Math.random().toString(36).slice(2);
+async function send(retry) {
+  const message = retry ? retry.message : $("msg").value.trim();
+  const caterer = retry ? retry.caterer : ($("caterer").value.trim() || "Caterer");
+  if (message.length < 3) { toast("Paste the caterer's message first.", "bad"); $("msg").focus(); return; }
+  if (S.phase === "planning") return;
+  const runId = newRunId(), btn = $("send");
+  set({ phase: "planning", donation: null, steps: [], summary: "", engine: null, usage: null, trace: [], seconds: null, error: "", noPickup: null, lastMessage: { message, caterer } });
+  btn.disabled = true; fill(btn, el("span", { class: "spin" }), "Planning");
+  if (innerWidth < 1000) $("c2").scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
+  const poll = setInterval(async () => { try { const pr = await api(`/progress/${runId}`); if (S.phase === "planning") set({ steps: pr.steps }); } catch (_) {} }, 600);
+  try {
+    const out = await api("/dispatch", { method: "POST", body: JSON.stringify({ message, caterer_name: caterer, run_id: runId }) });
+    clearInterval(poll);
+    let steps = []; try { steps = (await api(`/progress/${runId}`)).steps; } catch (_) {}
+    const base = { steps, summary: out.summary || "", engine: out.engine || null, usage: out.usage || null, trace: out.trace || [], seconds: out.seconds };
+    if (out.donation) {
+      set({ ...base, phase: "awaiting_approval", donation: out.donation, thump: false });
+      toast(out.engine && out.engine.mode === "rules" ? "Plan ready (made by the rule-based backup)." : "Plan ready. Review and approve it.");
+      (innerWidth < 1000 ? $("c3") : document.querySelector(".console-hd")).scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
+    } else {
+      const unsafe = steps.some((s) => s.icon === "⛔") || /must not be redistributed|not safe|already passed/i.test(out.summary || "");
+      set({ ...base, phase: "no_pickup", donation: null, noPickup: unsafe ? "unsafe" : "details" });
+    }
+    loadPickups(); refreshStats();
+  } catch (e) {
+    clearInterval(poll);
+    set({ phase: "failed", error: e.message });
+    toast("The planner couldn't finish. Nothing was sent.", "bad");
+  } finally { btn.disabled = false; fill(btn, "Plan the pickup"); }
+}
+$("send").addEventListener("click", () => send());
+$("msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) send(); });
+
+async function approve(d) {
+  try {
+    const r = await api(`/donations/${d.id}/approve`, { method: "POST", body: JSON.stringify({ approver: "Night dispatcher" }) });
+    set({ donation: r, phase: "approved", thump: true, ride: true });
+    toast(`Dispatched. ${r.volunteer.name} is locked to this pickup.`, "good");
+    loadPickups(); refreshStats();
+  } catch (e) { toast("Not approved: " + e.message, "bad"); render(); }
+}
+async function reject(d) {
+  try { const r = await api(`/donations/${d.id}/reject`, { method: "POST" }); set({ donation: r, phase: "rejected", thump: true }); toast("Rejected. Nobody was sent."); loadPickups(); refreshStats(); }
+  catch (e) { toast(e.message, "bad"); }
+}
+async function markDelivered(d) {
+  try { const r = await api(`/donations/${d.id}/delivered`, { method: "POST" }); set({ donation: r, phase: "delivered", thump: true }); toast(`Delivered. ${r.plates} meals reached a shelter.`, "good"); loadPickups(); refreshStats(); }
+  catch (e) { toast(e.message, "bad"); }
+}
 $("resetBtn").addEventListener("click", async () => {
-  await api("/reset", { method: "POST" });
-  clearProposal();
-  $("steps").replaceChildren(el("li", { class: "empty" }, "Waiting for a message."));
-  $("reply").replaceChildren();
-  loadRecent(); refreshHeader(); toast("Demo data cleared.");
+  try { await api("/reset", { method: "POST" }); } catch (e) { return toast(e.message, "bad"); }
+  set({ phase: "idle", donation: null, steps: [], summary: "", engine: null, error: "", noPickup: null, seconds: null, trace: [], usage: null });
+  loadPickups(); refreshStats(); toast("Demo data reset: three sample pickups from earlier tonight restored.");
 });
 
-refreshHeader(); loadRecent();
-setInterval(refreshHeader, 30000);
+/* under the hood drawer */
+async function openDrawer(e) {
+  if (!S.health) { try { S.health = await api("/health"); } catch (_) {} }
+  const h = S.health || {}, eng = S.engine || {}, d = S.donation;
+  const kv = (pairs) => el("dl", { class: "kv" }, pairs.filter(Boolean).flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]));
+  const calls = (S.trace || []).filter((t) => t.type === "tool_call");
+  const t0 = S.steps.length ? S.steps[0].t : 0;
+  fill($("drawerBody"),
+    el("h4", { style: "margin-top:0" }, "Setup"),
+    kv([["Agent framework", "Strands Agents (AWS open source)"], ["Model provider", h.model_provider || "gemini"], ["Models, in order", (h.models || []).join(", ") || "-"],
+      ["If every model fails", h.fallback || "rule-based backup planner"], ["Amazon Bedrock", "Same agent, set BK_PROVIDER=bedrock"], ["Data store", "Local JSON file (pilot)"]]),
+    el("h4", {}, "This run"),
+    S.engine || S.seconds != null ? kv([["Planned by", eng.mode === "rules" ? "Rule-based backup planner" : eng.mode === "agent" ? "Strands agent" : eng.mode === "sample" ? "Sample data" : "-"],
+      ["Model", eng.model || "-"], eng.reason ? ["Why the backup ran", eng.reason] : null,
+      ["Model attempts", (eng.attempts || []).map((a) => `${a.model}: ${a.ok ? "ok" : a.reason}`).join("; ") || "-"],
+      ["Time", S.seconds != null ? `${S.seconds} s` : "-"],
+      S.usage ? ["Tokens", `${S.usage.input_tokens ?? "?"} in, ${S.usage.output_tokens ?? "?"} out, ${S.usage.cycles ?? "?"} agent cycles`] : null,
+      d ? ["Pickup id", d.id] : null, d ? ["Volunteer lock", d.status === "APPROVED" ? `${d.volunteer.name} is locked` : "Only while a pickup is approved"] : null])
+      : el("p", { class: "muted" }, "Plan a pickup to see the run details."),
+    calls.length ? el("h4", {}, `Tool calls (${calls.length})`) : null,
+    calls.length ? el("ul", { class: "calls" }, calls.map((c) => el("li", {}, el("details", {}, el("summary", {}, el("span", { class: "code" }, c.tool), el("span", { class: "muted" }, "inputs")), el("pre", {}, JSON.stringify(c.input, null, 2)))))) : null,
+    S.steps.length ? el("h4", {}, "Timeline") : null,
+    S.steps.length ? el("ul", { class: "calls" }, S.steps.map((s) => el("li", { style: "padding:7px 10px;display:flex;justify-content:space-between;gap:10px" }, el("span", {}, s.text), el("span", { class: "muted" }, fmtDt(s.t - t0))))) : null);
+  $("drawer").classList.add("open"); $("scrim").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false");
+  openDrawer.from = e && e.currentTarget; $("closeDrawer").focus();
+}
+function closeDrawer() {
+  $("drawer").classList.remove("open"); $("scrim").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true");
+  if (openDrawer.from) openDrawer.from.focus();
+}
+$("openDrawer").addEventListener("click", openDrawer); $("runDetails").addEventListener("click", openDrawer);
+$("closeDrawer").addEventListener("click", closeDrawer); $("scrim").addEventListener("click", closeDrawer);
+addEventListener("keydown", (e) => { if (e.key === "Escape" && $("drawer").classList.contains("open")) closeDrawer(); });
+
+render(); loadPickups(); refreshStats(); setInterval(refreshStats, 30000);
 </script>
 </body>
 </html>

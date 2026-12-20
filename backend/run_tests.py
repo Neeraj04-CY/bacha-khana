@@ -5,10 +5,11 @@ Usage (PowerShell, inside backend with the venv active):
     python run_tests.py
 
 Each message makes ~6 model calls, so there is a pause between messages to stay under
-the free-tier rate limit. Expect 5-10 minutes for all 10.
+the free-tier rate limit. Expect 5-10 minutes for all 11.
 What to check:
   - Messages 8 (no plates/time) and 9 (9 PM, already unsafe) must create NO pickup.
   - Every other message should create a PENDING pickup with a sensible shelter.
+  - Message 11 (chicken biryani) must NOT go to a veg-only shelter.
 """
 import time
 from pathlib import Path
